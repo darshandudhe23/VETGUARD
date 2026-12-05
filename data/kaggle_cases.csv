@@ -1,0 +1,501 @@
+bloated_abdomen,breathing_difficulty,chest_discomfort,chills,crepitus,depression,fever,hoof_lesions,lameness,limb_swelling,mouth_blisters,muscle_swelling,off_feed,skin_nodules,sweating,throat_swelling,weakness,disease,source
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,Anthrax,kaggle
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+1,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,0,1,1,0,0,1,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+1,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,Anthrax,kaggle
+0,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,0,1,1,0,0,1,0,0,1,0,0,0,0,0,0,0,Anthrax,kaggle
+0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+1,1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,Anthrax,kaggle
+1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,Anthrax,kaggle
+0,1,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,Anthrax,kaggle
+0,1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,1,1,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,1,0,0,0,1,0,0,1,0,0,0,0,0,0,0,Anthrax,kaggle
+1,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,0,1,Anthrax,kaggle
+0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,1,0,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,Anthrax,kaggle
+0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,Anthrax,kaggle
+0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,1,0,Anthrax,kaggle
+0,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,Anthrax,kaggle
+0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,Anthrax,kaggle
+1,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,Anthrax,kaggle
+0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Anthrax,kaggle
+0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,0,Anthrax,kaggle
+0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,1,0,1,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,1,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,1,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,1,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,1,0,1,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,1,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,0,1,0,0,1,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,Black quarter,kaggle
+0,0,0,0,1,1,1,0,0,0,0,1,0,0,0,0,0,Black quarter,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,Foot-and-mouth disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Lumpy skin disease,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle
+0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,Pneumonia or respiratory infection,kaggle

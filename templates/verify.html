@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate – VetGuard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#f1f5f4;color:#0c2b2e;font:400 16px/1.5 'Public Sans',sans-serif;padding:1rem}
+.c{max-width:640px;margin:1rem auto;background:#fff;border:1px solid #d9e4e2;border-radius:18px;padding:1.6rem}
+h1{font:700 1.5rem 'Bricolage Grotesque',sans-serif;margin:0}.s{border-radius:12px;padding:1rem;font:700 1.6rem 'Bricolage Grotesque',sans-serif;margin:1rem 0}
+.ok{background:#dff3e7;color:#1b7f4b}.bad{background:#fbe6e3;color:#c0392b}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.45rem;border-bottom:1px solid #d9e4e2}
+.m{color:#56706f;font-size:.88rem}button{background:#e8a317;border:0;border-radius:10px;padding:.6rem 1rem;font:600 1rem 'Public Sans',sans-serif;cursor:pointer;margin-top:1rem}
+@media print{button{display:none}body{background:#fff}}</style></head><body><div class="c">
+<h1>VetGuard safe-to-market certificate</h1>
+{% if not c %}<div class="s bad">Certificate not found</div><p class="m">Check the code and try again.</p>
+{% else %}<div class="s {{ 'ok' if valid else 'bad' }}">{{ 'VALID' if valid else ('EXPIRED' if expired else 'NOT VALID') }}</div>
+<p>Code <b>{{ c.code }}</b> for <b>{{ c.product }}</b>. Issued {{ issued }}, valid until {{ until }}.</p>
+{% if not valid and not expired %}<p class="bad" style="padding:.6rem;border-radius:8px">An animal on this certificate has had a new treatment or a positive residue test since it was issued.</p>{% endif %}
+<table><tr><th>Animal</th><th>Tag</th><th>Farm</th><th>Now</th></tr>{% for r in rows %}<tr><td>{{ r.nm }}</td><td>{{ r.id }}</td><td>{{ r.f }}</td><td>{{ 'Cleared' if r.ok else 'Blocked' }}</td></tr>{% endfor %}</table>
+<div style="margin-top:1rem;display:flex;gap:1rem;align-items:center">{{ qr|safe }}<p class="m">Scan to check this certificate again. Status is calculated live from the treatment and residue test records.</p></div>
+<p class="m">Prototype for demonstration. Withdrawal values are illustrative.</p><button onclick="window.print()">Print</button>{% endif %}
+</div></body></html>

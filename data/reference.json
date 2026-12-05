@@ -1,0 +1,107 @@
+{
+ "version": "demo-2026-10",
+ "note": "Withdrawal times (m hours milk, e days meat) are illustrative label-style values. MRLs are EU/Codex-style reference figures in ug/kg and are NOT yet verified against the current FSSAI schedule. Edit this file and set verified to true only after checking the source.",
+ "farad": "FARAD (US) data is not a public download. For extra-label use, enter the interval FARAD or the prescribing vet provides in the treatment form.",
+ "drugs": {
+  "oxy": {
+   "n": "Oxytetracycline",
+   "m": 96,
+   "e": 28,
+   "dose": 10,
+   "md": 4,
+   "mrl_milk": 100,
+   "mrl_meat": 100,
+   "src": "EU/Codex reference, verify vs FSSAI",
+   "verified": false
+  },
+  "amx": {
+   "n": "Amoxicillin",
+   "m": 96,
+   "e": 14,
+   "dose": 10,
+   "md": 5,
+   "mrl_milk": 4,
+   "mrl_meat": 50,
+   "src": "EU/Codex reference, verify vs FSSAI",
+   "verified": false
+  },
+  "enr": {
+   "n": "Enrofloxacin",
+   "m": 72,
+   "e": 14,
+   "dose": 5,
+   "md": 5,
+   "mrl_milk": 100,
+   "mrl_meat": 100,
+   "src": "EU/Codex reference, verify vs FSSAI",
+   "verified": false
+  },
+  "pen": {
+   "n": "Penicillin G",
+   "m": 72,
+   "e": 10,
+   "dose": 15,
+   "md": 5,
+   "mrl_milk": 4,
+   "mrl_meat": 50,
+   "src": "EU/Codex reference, verify vs FSSAI",
+   "verified": false
+  },
+  "tyl": {
+   "n": "Tylosin",
+   "m": 96,
+   "e": 21,
+   "dose": 10,
+   "md": 5,
+   "mrl_milk": 50,
+   "mrl_meat": 100,
+   "src": "EU/Codex reference, verify vs FSSAI",
+   "verified": false
+  },
+  "col": {
+   "n": "Colistin (prohibited)",
+   "ban": true,
+   "src": "Banned for food-producing animals in India; confirm current notice"
+  },
+  "chl": {
+   "n": "Chloramphenicol (prohibited)",
+   "ban": true,
+   "src": "Prohibited in food-producing animals; confirm current FSSAI notice"
+  }
+ },
+ "amu_limits": {
+  "window_days": 365,
+  "animal_max_courses": 3,
+  "animal_max_days": 12,
+  "restricted": [
+   "enr"
+  ],
+  "restricted_max_courses": 1,
+  "farm_max_days_per_animal": 4,
+  "warn_at": 0.8,
+  "note": "Demo thresholds, not regulation. Set them from your veterinary authority or herd health plan. Restricted drugs are highest-priority critically important classes (fluoroquinolones here)."
+ },
+ "vaccines": {
+  "fmd": {
+   "n": "Foot-and-mouth disease",
+   "months": 6
+  },
+  "hs": {
+   "n": "Haemorrhagic septicaemia",
+   "months": 12
+  },
+  "bq": {
+   "n": "Black quarter",
+   "months": 12
+  },
+  "lsd": {
+   "n": "Lumpy skin disease",
+   "months": 12
+  },
+  "bru": {
+   "n": "Brucellosis (female calves, once)",
+   "months": 0
+  },
+  "note": "Typical intervals for demonstration. Confirm with your veterinarian and the local vaccination programme."
+ }
+}

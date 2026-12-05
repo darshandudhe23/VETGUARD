@@ -1,0 +1,113 @@
+{
+  "available": true,
+  "algo": "mobilenet_v3_large",
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "classes": [
+    "FMD",
+    "HEALTHY FMD",
+    "HEALTHY LSD",
+    "LSD"
+  ],
+  "clinical_map": {
+    "FMD": "Foot-and-mouth disease",
+    "LSD": "Lumpy skin disease",
+    "HEALTHY FMD": "Healthy",
+    "HEALTHY LSD": "Healthy"
+  },
+  "dataset": {
+    "name": "A Field-Oriented Benchmark Dataset for FMD\u2013LSD Differential Diagnosis in Beef Cattle Under Unconstrained Farm Conditions",
+    "doi": "10.17632/ggpwpscjvm.1",
+    "url": "https://data.mendeley.com/datasets/ggpwpscjvm/1",
+    "license": "CC BY 4.0",
+    "authors": "Audity Rani Paul, Susmoy Biswas (Daffodil International University)",
+    "total_images": 1683,
+    "class_counts": {
+      "FMD": 247,
+      "HEALTHY FMD": 268,
+      "HEALTHY LSD": 692,
+      "LSD": 476
+    }
+  },
+  "split": {
+    "train": 1178,
+    "val": 252,
+    "test": 253,
+    "seed": 42
+  },
+  "test_metrics": {
+    "four_class_acc": 94.9,
+    "four_class_balanced_acc": 93.2,
+    "four_class_macro_f1": 93.8,
+    "clinical_acc": 95.7,
+    "clinical_balanced_acc": 93.4,
+    "clinical_macro_f1": 93.6,
+    "clinical_per_class": {
+      "Foot-and-mouth disease": {
+        "precision": 91.4,
+        "recall": 86.5,
+        "f1": 88.9,
+        "support": 37
+      },
+      "Lumpy skin disease": {
+        "precision": 90.8,
+        "recall": 95.8,
+        "f1": 93.2,
+        "support": 72
+      },
+      "Healthy": {
+        "precision": 99.3,
+        "recall": 97.9,
+        "f1": 98.6,
+        "support": 144
+      }
+    },
+    "clinical_confusion_matrix": [
+      [
+        32,
+        5,
+        0
+      ],
+      [
+        2,
+        69,
+        1
+      ],
+      [
+        1,
+        2,
+        141
+      ]
+    ],
+    "clinical_labels": [
+      "Foot-and-mouth disease",
+      "Lumpy skin disease",
+      "Healthy"
+    ]
+  },
+  "compared": {
+    "resnet18": {
+      "val_acc": 91.7,
+      "val_balanced_acc": 91.8,
+      "val_macro_f1": 90.9,
+      "val_loss": 0.2487,
+      "train_seconds": 334.1
+    },
+    "mobilenet_v3_large": {
+      "val_acc": 94.4,
+      "val_balanced_acc": 93.1,
+      "val_macro_f1": 93.7,
+      "val_loss": 0.2,
+      "train_seconds": 1676.6
+    }
+  }
+}

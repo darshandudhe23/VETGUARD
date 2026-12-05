@@ -1,0 +1,290 @@
+"""Image-based cattle disease screening (FMD, Lumpy Skin Disease, Healthy) using ONNX Runtime.
+
+Uses 4-view test-time augmentation (TTA) and confidence/margin gating:
+- When confident, returns the specific identified condition name.
+- When unable to identify a specific disease reliably, returns broad fallback
+  categories (Lumpy, Skin, Foot) with visual signals and matching symptom links.
+"""
+import io
+import json
+import os
+
+import numpy as np
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+import ml
+
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(ROOT, "image_model.onnx")
+META_PATH = os.path.join(ROOT, "image_model_meta.json")
+
+Image.MAX_IMAGE_PIXELS = 40_000_000
+
+CONF_THRESHOLD = 0.60
+MARGIN_THRESHOLD = 0.15
+
+_sess = None
+_meta = None
+
+
+def _load_meta():
+    global _meta
+    if _meta is None:
+        if not os.path.exists(META_PATH):
+            return None
+        with open(META_PATH, encoding="utf-8") as f:
+            _meta = json.load(f)
+    return _meta
+
+
+def info():
+    meta = _load_meta()
+    if not meta or not os.path.exists(MODEL_PATH) or ort is None:
+        return {
+            "available": False,
+            "reason": "onnxruntime not installed" if ort is None else "image model not trained yet",
+        }
+    return {
+        "available": True,
+        "algo": meta["algo"],
+        "tta_views": 4,
+        "conf_threshold": CONF_THRESHOLD,
+        "margin_threshold": MARGIN_THRESHOLD,
+        "classes": meta["classes"],
+        "dataset": meta["dataset"],
+        "split": meta["split"],
+        "test_metrics": meta["test_metrics"],
+        "compared": meta["compared"],
+    }
+
+
+def _ensure():
+    global _sess
+    if ort is None:
+        raise RuntimeError("onnxruntime is required for image prediction")
+    meta = _load_meta()
+    if not meta or not os.path.exists(MODEL_PATH):
+        raise RuntimeError("Image model not found. Run train_image_model.py first.")
+    if _sess is None:
+        _sess = ort.InferenceSession(MODEL_PATH, providers=["CPUExecutionProvider"])
+    return _sess, meta
+
+
+def _resize_short(im, target_short):
+    w, h = im.size
+    if w <= h:
+        new_w = target_short
+        new_h = max(target_short, int(round(h * (target_short / w))))
+    else:
+        new_h = target_short
+        new_w = max(target_short, int(round(w * (target_short / h))))
+    return im.resize((new_w, new_h), Image.Resampling.BILINEAR)
+
+
+def _to_tensor(im, mean_arr, std_arr):
+    arr = np.asarray(im, dtype=np.float32) / 255.0
+    arr = np.transpose(arr, (2, 0, 1))
+    return (arr - mean_arr) / std_arr
+
+
+def preprocess_tta(raw_bytes, size=224, mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)):
+    """Decode image safely and build 4 TTA crops (256-scale + 236-scale, each with horizontal mirror)."""
+    if not raw_bytes:
+        raise ValueError("Empty image file")
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("Unsupported or unreadable image file") from exc
+
+    w, h = im.size
+    if w < 16 or h < 16:
+        raise ValueError("Image is too small for analysis")
+
+    mean_arr = np.array(mean, dtype=np.float32)[:, None, None]
+    std_arr = np.array(std, dtype=np.float32)[:, None, None]
+
+    views = []
+    for short_side in (256, 236):
+        scaled = _resize_short(im, short_side)
+        sw, sh = scaled.size
+        left = (sw - size) // 2
+        top = (sh - size) // 2
+        crop = scaled.crop((left, top, left + size, top + size))
+        views.append(_to_tensor(crop, mean_arr, std_arr))
+        views.append(_to_tensor(ImageOps.mirror(crop), mean_arr, std_arr))
+    return np.stack(views, axis=0)
+
+
+def _softmax_batch(logits):
+    x = logits - np.max(logits, axis=1, keepdims=True)
+    ex = np.exp(x)
+    return ex / np.sum(ex, axis=1, keepdims=True)
+
+
+def _disease_meta():
+    return {**ml.D, **getattr(ml, "EXTRA", {})}
+
+
+def _combine_with_symptoms(p_fmd, p_lsd, symptom_ids):
+    """Bayes-style visual likelihood update over VetGuard's active symptom model (up to 53 diseases)."""
+    valid = [i for i in symptom_ids if i in ml.IDX]
+    if len(set(valid)) < 2:
+        return None
+    x = np.zeros((1, len(ml.SYMPTOMS)), int)
+    for i in set(valid):
+        x[0, ml.IDX[i]] = 1
+    mdl, names, _ = ml.ensure()
+    p_sym = mdl.predict_proba(x)[0].copy()
+
+    mult = np.ones_like(p_sym)
+    for idx, name in enumerate(names):
+        if name == "Foot-and-mouth disease":
+            mult[idx] = max(0.05, p_fmd * 3.0)
+        elif name == "Lumpy skin disease":
+            mult[idx] = max(0.05, p_lsd * 3.0)
+
+    p_comb = p_sym * mult
+    total = float(np.sum(p_comb))
+    if total > 0:
+        p_comb /= total
+
+    order = np.argsort(p_comb)[::-1][:3]
+    dflt = ("See a vet", "", "", {})
+    info_map = _disease_meta()
+    return [
+        dict(
+            name=names[k],
+            prob=round(float(p_comb[k]), 3),
+            urgency=info_map.get(names[k], dflt)[0],
+            flag=info_map.get(names[k], dflt)[1],
+            note=info_map.get(names[k], dflt)[2],
+        )
+        for k in order
+        if k == order[0] or p_comb[k] >= 0.03
+    ]
+
+
+def _build_fallback_categories(p_fmd, p_lsd, p_hfmd, p_hlsd):
+    """Broad visual triage categories when a specific disease cannot be confirmed."""
+    cats = [
+        {
+            "id": "lumpy",
+            "name": "Lumpy",
+            "score": round(float(p_lsd), 3),
+            "summary": "Firm lumps, skin nodules, or swellings under the skin or jaw.",
+            "diseases": [
+                "Lumpy skin disease",
+                "Bovine papillomatosis (warts)",
+                "Actinomycosis (lumpy jaw)",
+                "Bovine leucosis",
+            ],
+            "symptoms": ["skin_nodules", "swollen_lymph", "tumours", "warts"],
+        },
+        {
+            "id": "skin",
+            "name": "Skin",
+            "score": round(float(p_lsd + p_hlsd), 3),
+            "summary": "General skin coat lesions, crusts, circular patches, hair loss, or itching.",
+            "diseases": [
+                "Ringworm",
+                "Dermatophilosis (rain scald)",
+                "Mange or skin infestation",
+                "Lumpy skin disease",
+            ],
+            "symptoms": ["hair_loss", "itching", "ring_lesions", "skin_nodules"],
+        },
+        {
+            "id": "foot",
+            "name": "Foot",
+            "score": round(float(p_fmd + p_hfmd), 3),
+            "summary": "Hoof, interdigital, lower limb, or muzzle/oral sores and lameness.",
+            "diseases": [
+                "Foot-and-mouth disease",
+                "Foot rot or foot infection",
+                "Vesicular stomatitis",
+            ],
+            "symptoms": ["foot_swelling", "hoof_lesions", "lameness", "mouth_blisters"],
+        },
+    ]
+    cats.sort(key=lambda c: c["score"], reverse=True)
+    return cats
+
+
+def predict_image(raw_bytes, symptoms=None):
+    sess, meta = _ensure()
+    inp = preprocess_tta(
+        raw_bytes,
+        size=meta.get("image_size", 224),
+        mean=meta.get("mean", [0.485, 0.456, 0.406]),
+        std=meta.get("std", [0.229, 0.224, 0.225]),
+    )
+    logits = sess.run(["logits"], {"image": inp})[0]
+    probs = _softmax_batch(logits).mean(axis=0)
+    classes = meta["classes"]
+    raw = {cls: round(float(probs[i]), 4) for i, cls in enumerate(classes)}
+
+    p_fmd = float(probs[classes.index("FMD")])
+    p_lsd = float(probs[classes.index("LSD")])
+    p_hfmd = float(probs[classes.index("HEALTHY FMD")])
+    p_hlsd = float(probs[classes.index("HEALTHY LSD")])
+    p_healthy = p_hfmd + p_hlsd
+
+    info_map = _disease_meta()
+    fmd_info = info_map["Foot-and-mouth disease"]
+    lsd_info = info_map["Lumpy skin disease"]
+    healthy_view = "Matched healthy muzzle/hoof reference view" if p_hfmd >= p_hlsd else "Matched healthy skin/coat reference view"
+
+    candidates = [
+        dict(
+            name="Foot-and-mouth disease",
+            prob=round(p_fmd, 3),
+            urgency=fmd_info[0],
+            flag=fmd_info[1],
+            note=fmd_info[2],
+            detail="Visual signs consistent with FMD lesions on muzzle, mouth, or feet.",
+        ),
+        dict(
+            name="Lumpy skin disease",
+            prob=round(p_lsd, 3),
+            urgency=lsd_info[0],
+            flag=lsd_info[1],
+            note=lsd_info[2],
+            detail="Visual signs consistent with nodular skin lesions of LSD.",
+        ),
+        dict(
+            name="Healthy (no FMD/LSD lesions seen)",
+            prob=round(p_healthy, 3),
+            urgency="Routine",
+            flag="",
+            note="No characteristic FMD or Lumpy Skin Disease lesions detected in this photo. Note: image screening covers FMD and LSD only; if the animal shows other signs, run the symptom check or consult a veterinarian.",
+            detail=healthy_view,
+        ),
+    ]
+    candidates.sort(key=lambda item: item["prob"], reverse=True)
+
+    top1, top2 = candidates[0], candidates[1]
+    margin = round(top1["prob"] - top2["prob"], 3)
+    identified = bool(top1["prob"] >= CONF_THRESHOLD and margin >= MARGIN_THRESHOLD)
+
+    out = {
+        "identified": identified,
+        "identified_name": top1["name"] if identified else None,
+        "confidence": top1["prob"],
+        "margin": margin,
+        "results": candidates,
+        "fallback_categories": [] if identified else _build_fallback_categories(p_fmd, p_lsd, p_hfmd, p_hlsd),
+        "raw_probs": raw,
+        "model": f"{meta['algo']} (4-view TTA)",
+        "dataset_doi": meta["dataset"]["doi"],
+    }
+    if symptoms:
+        combined = _combine_with_symptoms(p_fmd, p_lsd, symptoms)
+        if combined is not None:
+            out["combined"] = combined
+    return out

@@ -1,0 +1,121 @@
+CalfID,off_feed,depression,weakness,recumbent,weight_loss,pale_membranes,cough,breathing_difficulty,swollen_lymph,skin_nodules,hair_loss,nasal_discharge,eye_discharge,cloudy_eye,jaw_swelling,lameness,dehydration,diarrhoea,fever,tick_infestation,recent_calving,VisitID,disease
+CA010110001,0,0,0,0,1,1,0,0,1,0,1,1,0,0,0,0,0,0,0,1,0,VCC010001,Gastrointestinal worm infection
+CA010110002,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,1,1,0,VCC010002,Gastrointestinal worm infection
+CA010110019,1,1,0,0,1,1,0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,VCC010019,Gastrointestinal worm infection
+CA010210036,1,0,1,1,0,1,0,1,1,0,1,1,0,0,0,1,0,1,1,1,0,VCC010036,Theileriosis
+CA010210037,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC010037,Gastrointestinal worm infection
+CA010210038,1,0,1,0,0,1,0,0,1,0,0,1,0,0,0,0,0,1,1,1,0,VCC010038,Theileriosis
+CA010210040,1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,0,VCC010040,Gastrointestinal worm infection
+CA010210041,0,0,0,0,1,1,0,0,0,0,1,1,0,0,0,0,1,0,1,1,0,VCC010041,Gastrointestinal worm infection
+CA010210046,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010046,Theileriosis
+CA010210055,1,1,0,0,1,1,0,0,1,0,0,1,0,0,1,1,0,0,1,1,0,VCC010055,Theileriosis
+CA010310069,1,0,1,0,1,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1,0,VCC010069,Theileriosis
+CA010310071,0,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1,1,0,VCC010071,Gastrointestinal worm infection
+CA010310074,0,1,0,0,0,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010074,Theileriosis
+CA020410093,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010093,Theileriosis
+CA020410109,0,1,0,0,0,1,0,1,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010109,Gastrointestinal worm infection
+CA020510125,0,0,0,0,1,1,0,0,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010125,Gastrointestinal worm infection
+CA020510131,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,1,0,VCC010131,Gastrointestinal worm infection
+CA020510132,0,1,0,0,0,1,0,1,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC010132,Gastrointestinal worm infection
+CA020510135,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,1,0,VCC010135,Coccidiosis
+CA020510142,1,1,0,0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010142,Theileriosis
+CA020510144,1,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,0,1,1,1,0,VCC010144,Theileriosis
+CA020610151,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,VCC010151,Coccidiosis
+CA030710182,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC010182,Gastrointestinal worm infection
+CA030710189,0,0,0,0,0,0,0,1,1,0,1,0,1,0,0,0,0,0,1,1,0,VCC010189,Theileriosis
+CA030710190,1,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,1,0,1,1,0,VCC010190,Theileriosis
+CA030710194,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,1,0,VCC010194,Gastrointestinal worm infection
+CA030710201,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010201,Theileriosis
+CA030810213,0,0,0,0,1,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010213,Gastrointestinal worm infection
+CA030810215,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,VCC010215,Gastrointestinal worm infection
+CA030910250,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,1,0,VCC010250,Gastrointestinal worm infection
+CA031010274,1,0,1,0,1,1,0,0,1,0,0,0,0,0,0,0,1,0,0,1,0,VCC010274,Coccidiosis
+CA031010281,1,1,1,0,1,1,0,0,0,0,1,1,1,0,0,0,0,0,0,1,0,VCC010281,Coccidiosis
+CA031010289,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,VCC010289,Coccidiosis
+CA031110301,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010301,Theileriosis
+CA031110308,1,0,0,0,1,1,0,1,1,0,0,0,1,0,0,0,0,0,1,1,0,VCC010308,Theileriosis
+CA031110318,0,1,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,VCC010318,Gastrointestinal worm infection
+CA031110326,0,0,0,0,1,1,0,0,0,0,1,1,0,0,0,0,0,1,0,1,0,VCC010326,Coccidiosis
+CA031210331,1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,VCC010331,Gastrointestinal worm infection
+CA031210335,1,0,0,0,0,1,0,1,1,0,1,1,0,1,0,0,1,0,1,1,0,VCC010335,Theileriosis
+CA031210336,1,0,0,0,1,1,0,0,1,0,0,1,0,0,0,0,1,1,0,1,0,VCC010336,Theileriosis
+CA031210344,1,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,1,0,0,1,0,VCC010344,Theileriosis
+CA031210350,1,1,0,0,1,1,0,0,1,0,1,1,1,0,0,0,1,0,1,1,0,VCC010350,Theileriosis
+CA031310388,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,1,1,0,VCC010388,Gastrointestinal worm infection
+CA031410395,0,0,0,0,1,1,0,0,1,1,1,0,0,0,0,1,0,0,0,1,0,VCC010395,Gastrointestinal worm infection
+CA031410399,1,0,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,1,0,VCC010399,Gastrointestinal worm infection
+CA031410403,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,0,VCC010403,Coccidiosis
+CA031410407,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,1,0,VCC010407,Coccidiosis
+CA041510430,0,1,0,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,VCC010430,Gastrointestinal worm infection
+CA041510433,0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,1,1,0,VCC010433,Gastrointestinal worm infection
+CA041510435,0,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,0,VCC010435,Gastrointestinal worm infection
+CA041510441,0,1,0,0,1,0,0,0,0,0,0,1,1,0,1,0,1,0,1,1,0,VCC010441,Coccidiosis
+CA041610454,0,0,0,0,0,1,0,1,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC010454,Theileriosis
+CA041610455,1,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,1,1,0,VCC010455,Gastrointestinal worm infection
+CA041610456,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,VCC010456,Theileriosis
+CA041610459,0,0,0,0,1,0,0,0,1,0,1,1,1,0,0,0,0,0,1,1,0,VCC010459,Gastrointestinal worm infection
+CA041610461,0,0,0,0,1,0,0,0,1,0,1,1,0,0,0,0,1,1,1,1,0,VCC010461,Coccidiosis
+CA041610462,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC010462,Gastrointestinal worm infection
+CA041610464,1,1,0,0,1,1,0,0,1,0,1,1,1,0,0,0,0,0,1,1,0,VCC010464,Gastrointestinal worm infection
+CA041710481,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010481,Theileriosis
+CA041710487,0,1,0,0,1,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010487,Gastrointestinal worm infection
+CA041710488,1,0,1,1,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,VCC010488,Gastrointestinal worm infection
+CA041710492,1,0,1,0,0,0,0,1,1,0,1,0,0,0,0,0,1,1,1,0,0,VCC010492,Theileriosis
+CA041710493,0,0,0,0,0,0,0,0,1,0,1,1,1,0,0,0,0,0,1,1,0,VCC010493,Coccidiosis
+CA041710507,1,0,0,0,1,0,0,1,1,1,0,0,1,0,0,0,0,0,1,1,0,VCC010507,Theileriosis
+CA051810511,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,VCC010511,Gastrointestinal worm infection
+CA051810512,1,1,0,0,1,0,0,1,1,0,0,0,0,0,0,0,1,0,0,1,0,VCC010512,Coccidiosis
+CA051810514,1,0,1,0,1,0,0,1,1,0,1,1,0,0,0,1,0,0,0,1,0,VCC010514,Gastrointestinal worm infection
+CA051810516,1,1,0,0,0,0,1,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010516,Gastrointestinal worm infection
+CA051810517,1,1,1,0,1,0,0,1,0,0,1,1,0,0,0,0,1,1,1,1,0,VCC010517,Gastrointestinal worm infection
+CA051810525,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,1,1,0,VCC010525,Coccidiosis
+CA051810527,1,1,0,0,0,1,0,1,0,1,1,0,1,0,0,0,0,0,1,1,0,VCC010527,Coccidiosis
+CA051910546,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,1,1,0,VCC010546,Gastrointestinal worm infection
+CA051910549,0,0,0,0,0,1,0,0,1,0,1,1,0,0,0,0,0,1,1,1,0,VCC010549,Gastrointestinal worm infection
+CA051910553,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010553,Gastrointestinal worm infection
+CA051910557,1,0,0,0,1,0,0,1,1,1,0,1,1,0,0,0,0,0,1,1,0,VCC010557,Theileriosis
+CA051910561,0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,1,1,0,VCC010561,Gastrointestinal worm infection
+CA051910566,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,1,1,0,VCC010566,Gastrointestinal worm infection
+CA052010575,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC010575,Gastrointestinal worm infection
+CA052010576,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010576,Gastrointestinal worm infection
+CA052010579,0,0,0,0,0,0,0,1,1,0,0,1,0,0,0,0,1,0,1,1,0,VCC010579,Gastrointestinal worm infection
+CA052010583,0,0,0,0,0,1,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC010583,Theileriosis
+CA052010585,0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,1,1,0,VCC010585,Theileriosis
+CA052010587,1,1,0,1,1,0,0,1,1,0,1,1,1,0,0,0,0,0,1,1,0,VCC010587,Theileriosis
+CA052010588,0,1,0,0,1,1,0,1,1,1,1,0,1,0,0,0,1,0,1,1,0,VCC010588,Theileriosis
+CA052010589,0,0,0,0,0,0,0,1,1,0,1,0,1,0,0,0,0,0,1,1,0,VCC010589,Theileriosis
+CA052010590,1,1,0,0,0,1,0,1,1,0,0,1,0,0,0,0,1,0,1,1,0,VCC010590,Theileriosis
+CA052010591,1,1,0,0,1,0,0,0,1,1,0,1,0,1,0,0,1,0,1,1,0,VCC010591,Coccidiosis
+CA052010595,1,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,1,1,0,VCC010595,Theileriosis
+CA010110002,0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,0,1,1,0,VCC020002,Gastrointestinal worm infection
+CA010310061,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,1,0,VCC020061,Gastrointestinal worm infection
+CA010310069,0,0,0,0,1,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1,0,VCC020069,Theileriosis
+CA020510125,1,1,1,1,1,1,0,0,0,0,1,1,0,0,0,0,0,1,0,1,0,VCC020125,Gastrointestinal worm infection
+CA020510129,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC020129,Theileriosis
+CA020510131,1,1,0,0,1,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC020131,Gastrointestinal worm infection
+CA030710185,1,0,0,0,0,0,1,0,1,0,1,1,1,0,0,0,0,0,1,1,0,VCC020185,Gastrointestinal worm infection
+CA030710187,0,0,1,0,1,1,0,0,1,0,1,0,0,0,0,0,1,1,0,1,0,VCC020187,Gastrointestinal worm infection
+CA030810214,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,0,VCC020214,Gastrointestinal worm infection
+CA031110301,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,VCC020301,Gastrointestinal worm infection
+CA031110308,1,1,1,1,1,1,0,1,1,0,1,1,1,1,0,1,1,0,0,1,0,VCC020308,Theileriosis
+CA041510435,1,1,0,0,0,0,0,1,1,1,0,0,1,0,0,0,0,0,1,1,0,VCC020435,Gastrointestinal worm infection
+CA041710483,0,0,1,0,1,1,0,1,0,0,1,0,0,0,0,0,1,0,1,1,0,VCC020483,Gastrointestinal worm infection
+CA041710488,1,0,0,1,1,1,0,0,0,1,0,1,1,0,0,0,1,0,0,1,0,VCC020488,Gastrointestinal worm infection
+CA041710492,1,0,1,0,1,1,1,1,1,0,0,1,0,0,0,0,1,1,1,1,0,VCC020492,Theileriosis
+CA051810535,0,1,1,0,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,VCC020535,Theileriosis
+CA051910541,0,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,1,0,VCC020541,Coccidiosis
+CA051910544,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,1,0,VCC020544,Gastrointestinal worm infection
+CA051910546,0,1,0,0,1,0,0,0,1,1,1,0,0,0,0,0,1,0,1,1,0,VCC020546,Coccidiosis
+CA051910549,0,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1,0,1,1,0,VCC020549,Gastrointestinal worm infection
+CA051910566,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,1,1,0,VCC020566,Theileriosis
+CA052010583,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1,0,VCC020583,Theileriosis
+CA052010586,0,0,0,0,1,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1,0,VCC020586,Theileriosis
+CA052010589,0,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,0,0,1,1,0,VCC020589,Theileriosis
+CA052010592,0,0,0,0,0,1,0,0,1,1,0,1,0,0,0,0,0,0,1,1,0,VCC020592,Theileriosis
+CA010110002,1,0,1,0,1,1,0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,VCC030002,Gastrointestinal worm infection
+CA041710492,0,0,1,0,0,1,1,1,1,0,1,0,0,0,0,0,1,1,1,1,0,VCC030492,Gastrointestinal worm infection
+CA051910549,0,1,0,0,1,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC030549,Coccidiosis
+CA051910566,1,0,1,0,1,0,0,1,1,1,0,1,1,0,0,1,0,0,0,1,0,VCC030566,Gastrointestinal worm infection
+CA052010588,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,0,1,1,0,VCC030588,Coccidiosis
+CA052010588,0,0,0,0,1,1,0,0,1,1,1,0,1,0,0,0,1,0,1,1,0,VCC040588,Coccidiosis
+CA041710492,0,0,0,0,1,0,0,1,1,0,1,1,0,0,0,0,0,0,1,1,0,VCC050492,Coccidiosis

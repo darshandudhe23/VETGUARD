@@ -1,0 +1,6 @@
+disease,symptom_id,prevalence_in_cases,prevalence_in_other_episodes,fisher_p,n_cases,basis
+Theileriosis,off_feed,0.49,0.27,0.0142,41,IDEAL T. parva (RLB) vs other clinical visits
+Theileriosis,breathing_difficulty,0.54,0.21,0.0001,41,IDEAL T. parva (RLB) vs other clinical visits
+Theileriosis,swollen_lymph,0.95,0.66,0.0001,41,IDEAL T. parva (RLB) vs other clinical visits
+Theileriosis,nasal_discharge,0.68,0.48,0.0237,41,IDEAL T. parva (RLB) vs other clinical visits
+Theileriosis,fever,0.9,0.59,0.0001,41,IDEAL T. parva (RLB) vs other clinical visits
