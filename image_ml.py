@@ -1,9 +1,12 @@
-"""Image-based cattle disease screening (FMD, Lumpy Skin Disease, Healthy) using ONNX Runtime.
+"""Image-based cattle disease screening (FMD, Lumpy Skin Disease, Healthy) + Non-Cattle OOD rejection.
 
-Uses 4-view test-time augmentation (TTA) and confidence/margin gating:
-- When confident, returns the specific identified condition name.
-- When unable to identify a specific disease reliably, returns broad fallback
-  categories (Lumpy, Skin, Foot) with visual signals and matching symptom links.
+Uses 4-view test-time augmentation (TTA) on a dual-output ONNX model:
+- Rejects random / non-cattle images via an explicit NOT_CATTLE class probability
+  and L2-normalized embedding cosine similarity against cattle class centroids.
+- When cattle are detected and visual confidence is high, returns the specific
+  identified condition name.
+- When cattle are detected but specific disease confidence is low/mixed, returns
+  broad fallback categories (Lumpy, Skin, Foot).
 """
 import io
 import json
@@ -55,6 +58,7 @@ def info():
         "tta_views": 4,
         "conf_threshold": CONF_THRESHOLD,
         "margin_threshold": MARGIN_THRESHOLD,
+        "ood_sim_threshold": meta.get("ood_sim_threshold"),
         "classes": meta["classes"],
         "dataset": meta["dataset"],
         "split": meta["split"],
@@ -132,7 +136,7 @@ def _disease_meta():
 
 
 def _combine_with_symptoms(p_fmd, p_lsd, symptom_ids):
-    """Bayes-style visual likelihood update over VetGuard's active symptom model (up to 53 diseases)."""
+    """Bayes-style visual likelihood update over VetGuard's active symptom model (60 diseases)."""
     valid = [i for i in symptom_ids if i in ml.IDX]
     if len(set(valid)) < 2:
         return None
@@ -224,15 +228,49 @@ def predict_image(raw_bytes, symptoms=None):
         mean=meta.get("mean", [0.485, 0.456, 0.406]),
         std=meta.get("std", [0.229, 0.224, 0.225]),
     )
-    logits = sess.run(["logits"], {"image": inp})[0]
+    logits, emb = sess.run(["logits", "embedding"], {"image": inp})
     probs = _softmax_batch(logits).mean(axis=0)
+    emb_mean = emb.mean(axis=0)
+    emb_mean = emb_mean / (np.linalg.norm(emb_mean) + 1e-8)
+
     classes = meta["classes"]
     raw = {cls: round(float(probs[i]), 4) for i, cls in enumerate(classes)}
 
-    p_fmd = float(probs[classes.index("FMD")])
-    p_lsd = float(probs[classes.index("LSD")])
-    p_hfmd = float(probs[classes.index("HEALTHY FMD")])
-    p_hlsd = float(probs[classes.index("HEALTHY LSD")])
+    p_nc = float(probs[classes.index("NOT_CATTLE")]) if "NOT_CATTLE" in classes else 0.0
+    nc_thresh = float(meta.get("not_cattle_prob_threshold", 0.25))
+    sim_thresh = float(meta.get("ood_sim_threshold", 0.35))
+    centroids = meta.get("centroids", {})
+    cattle_classes = meta.get("cattle_classes", ["FMD", "HEALTHY FMD", "HEALTHY LSD", "LSD"])
+    if centroids:
+        cmat = np.stack([np.array(centroids[c], dtype=np.float32) for c in cattle_classes], axis=0)
+        max_sim = float((cmat @ emb_mean).max())
+    else:
+        max_sim = 1.0
+
+    is_cattle = bool(p_nc < nc_thresh and max_sim >= sim_thresh)
+
+    if not is_cattle:
+        out = {
+            "is_cattle": False,
+            "identified": False,
+            "identified_name": None,
+            "confidence": round(p_nc, 3),
+            "margin": 0.0,
+            "cattle_similarity": round(max_sim, 3),
+            "results": [],
+            "fallback_categories": [],
+            "message": "No cattle or livestock lesion detected in this image. Upload a clear photo of the animal's muzzle, mouth, hooves, or skin.",
+            "raw_probs": raw,
+            "model": f"{meta['algo']} (4-view TTA)",
+            "dataset_doi": meta["dataset"]["doi"],
+        }
+        return out
+
+    denom = max(1e-6, 1.0 - p_nc)
+    p_fmd = float(probs[classes.index("FMD")]) / denom
+    p_lsd = float(probs[classes.index("LSD")]) / denom
+    p_hfmd = float(probs[classes.index("HEALTHY FMD")]) / denom
+    p_hlsd = float(probs[classes.index("HEALTHY LSD")]) / denom
     p_healthy = p_hfmd + p_hlsd
 
     info_map = _disease_meta()
@@ -262,7 +300,7 @@ def predict_image(raw_bytes, symptoms=None):
             prob=round(p_healthy, 3),
             urgency="Routine",
             flag="",
-            note="No characteristic FMD or Lumpy Skin Disease lesions detected in this photo. Note: image screening covers FMD and LSD only; if the animal shows other signs, run the symptom check or consult a veterinarian.",
+            note="No characteristic FMD or Lumpy Skin Disease lesions detected in this photo. If the animal shows other signs, run the symptom check or consult a veterinarian.",
             detail=healthy_view,
         ),
     ]
@@ -273,10 +311,12 @@ def predict_image(raw_bytes, symptoms=None):
     identified = bool(top1["prob"] >= CONF_THRESHOLD and margin >= MARGIN_THRESHOLD)
 
     out = {
+        "is_cattle": True,
         "identified": identified,
         "identified_name": top1["name"] if identified else None,
         "confidence": top1["prob"],
         "margin": margin,
+        "cattle_similarity": round(max_sim, 3),
         "results": candidates,
         "fallback_categories": [] if identified else _build_fallback_categories(p_fmd, p_lsd, p_hfmd, p_hlsd),
         "raw_probs": raw,

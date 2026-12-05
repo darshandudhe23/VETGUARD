@@ -123,8 +123,24 @@ def train():
     real = load_real()
     bal, srcs = MODE in ("combined", "extended", "kaggle"), None
     if real:
-        X, lab, grp, srcs = real; names = sorted(set(lab)); y = np.array([names.index(l) for l in lab])
-        src = {"extended": "real lab-confirmed IDEAL cases (3 diseases), Kaggle animal-disease cases (5 diseases) and cases simulated from a symptom table (%d diseases)" % len(set(lab) - {"Anthrax", "Black quarter", "Foot-and-mouth disease", "Lumpy skin disease", "Pneumonia or respiratory infection", "Gastrointestinal worm infection", "Theileriosis", "Coccidiosis"}), "combined": "real lab-confirmed IDEAL cases (3 diseases) plus Kaggle animal-disease cases (5 diseases)", "ideal": "real cases from data/real_cases.csv (IDEAL project, lab-confirmed)", "kaggle": "Kaggle animal-disease cases"}[MODE]
+        X, lab, grp, srcs = real
+        if MODE == "extended":
+            missing = [nm for nm in D if nm not in set(lab)]
+            if missing:
+                r_ext = np.random.default_rng(42)
+                for nm in missing:
+                    p = np.full(len(SYMPTOMS), 0.02)
+                    for s, v in PROFILES[nm].items():
+                        if s in IDX: p[IDX[s]] = v
+                    have, seen = r_ext.random((100, len(p))) < p, r_ext.random((100, 1)) * 0.6 + 0.4
+                    Xm = (have & (r_ext.random((100, len(p))) < seen)).astype(int)
+                    for s in MASK: Xm[:, IDX[s]] = 0
+                    X = np.vstack([X, Xm])
+                    lab += [nm] * 100
+                    grp += ["core_%s_%d" % (nm, i) for i in range(100)]
+                    srcs = np.concatenate([srcs, np.array(["core"] * 100)])
+        names = sorted(set(lab)); y = np.array([names.index(l) for l in lab])
+        src = {"extended": "real lab-confirmed IDEAL cases (3 diseases), Kaggle animal-disease cases (5 diseases), symptom-table cases (%d diseases) and core veterinary profiles (%d diseases)" % (len(set(lab) - {"Anthrax", "Black quarter", "Foot-and-mouth disease", "Lumpy skin disease", "Pneumonia or respiratory infection", "Gastrointestinal worm infection", "Theileriosis", "Coccidiosis"} - set(D)), len([nm for nm in D if nm in set(lab)])), "combined": "real lab-confirmed IDEAL cases (3 diseases) plus Kaggle animal-disease cases (5 diseases)", "ideal": "real cases from data/real_cases.csv (IDEAL project, lab-confirmed)", "kaggle": "Kaggle animal-disease cases"}[MODE]
     else:
         grp = None; X, y, names = make(); src = "synthetic cases generated from expert-style symptom profiles, not real records"
     k, res = min(5, int(np.bincount(y).min())), {}
