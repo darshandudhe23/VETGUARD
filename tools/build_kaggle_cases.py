@@ -10,8 +10,8 @@ SYM = {"loss of appetite": "off_feed", "depression": "depression", "painless lum
  "chest discomfort": "chest_discomfort", "fatigue": "weakness", "shortness of breath": "breathing_difficulty"}
 for part in ("mouth", "gums", "tongue"): SYM["blisters on " + part] = SYM["sores on " + part] = "mouth_blisters"
 SYM["blisters on hooves"] = SYM["sores on hooves"] = "hoof_lesions"
-DIS = {"anthrax": "Anthrax", "blackleg": "Black quarter", "foot and mouth": "Foot-and-mouth disease", "lumpy virus": "Lumpy skin disease", "pneumonia": "Pneumonia or respiratory infection"}
-df = pd.read_csv(src); unk = set(pd.concat([df["Symptom 1"], df["Symptom 2"], df["Symptom 3"]])) - set(SYM); assert not unk, unk
+DIS = {"anthrax": "Anthrax", "blackleg": "Black quarter", "foot and mouth": "Foot-and-mouth disease", "lumpy virus": "Lumpy skin disease"}   # "pneumonia" is deliberately left out: its rows (lumps, appetite loss, depression) are identical to 'lumpy virus' and teach the wrong picture of respiratory disease
+df = pd.read_csv(src); df = df[df["Disease"].isin(DIS)]; unk = set(pd.concat([df["Symptom 1"], df["Symptom 2"], df["Symptom 3"]])) - set(SYM); assert not unk, unk
 ids = sorted(set(SYM.values()) | {"fever"}); rows = []
 for _, r in df.groupby("Disease").sample(N, random_state=0).iterrows():
     d = {s: 0 for s in ids}

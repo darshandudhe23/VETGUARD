@@ -30,6 +30,18 @@ Image.MAX_IMAGE_PIXELS = 40_000_000
 
 CONF_THRESHOLD = 0.65
 MARGIN_THRESHOLD = 0.20
+# Smooth synthetic images (gradients, flat colours) can fool the network: a plain grey gradient was "identified" as FMD at 84%.
+# Real photos always carry fine detail (sensor noise, hair, skin texture). Measured on the 224px greyscale image, mean absolute Laplacian:
+# synthetic 0.0-0.8, natural photos >= 3, even a heavily blurred photo 1.4. Below this value the image is rejected before the network runs.
+MIN_DETAIL = 1.0
+# When "Healthy" leads but FMD+LSD together still score at least this much, the photo is not called healthy (seen with scabbed teats,
+# which the model never saw: its training has FMD/LSD lesions and only healthy teats).
+MIXED_LESION_SIGNAL = 0.25
+NOT_IDENTIFIED_MESSAGE = (
+    "Not conclusive. This image model only knows FMD and lumpy skin disease lesions (mouth, feet, skin) and healthy teats, "
+    "so it cannot recognise other lesions such as teat scabs, pseudocowpox, herpes mammillitis, injuries or ringworm. "
+    "Treat the categories below as pointers only, check the animal for fever and mouth or foot signs, and ask a veterinarian."
+)
 
 _sess = None
 _meta = None
@@ -97,8 +109,8 @@ def _to_tensor(im, mean_arr, std_arr):
     return (arr - mean_arr) / std_arr
 
 
-def preprocess_tta(raw_bytes, size=224, mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)):
-    """Decode image safely and build 4 TTA crops (256-scale + 236-scale, each with horizontal mirror)."""
+def _decode(raw_bytes):
+    """Decode safely to an RGB PIL image."""
     if not raw_bytes:
         raise ValueError("Empty image file")
     try:
@@ -106,10 +118,23 @@ def preprocess_tta(raw_bytes, size=224, mean=(0.485, 0.456, 0.406), std=(0.229, 
             im = ImageOps.exif_transpose(im).convert("RGB")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise ValueError("Unsupported or unreadable image file") from exc
-
     w, h = im.size
     if w < 16 or h < 16:
         raise ValueError("Image is too small for analysis")
+    return im
+
+
+def detail_score(im):
+    """Mean absolute Laplacian of the 224x224 greyscale image: ~0 for gradients and flat colours, >= 3 for normal photos."""
+    g = np.asarray(im.convert("L").resize((224, 224), Image.Resampling.BILINEAR), dtype=np.float32)
+    lap = np.abs(4 * g[1:-1, 1:-1] - g[:-2, 1:-1] - g[2:, 1:-1] - g[1:-1, :-2] - g[1:-1, 2:])
+    return float(lap.mean())
+
+
+def preprocess_tta(raw_bytes, size=224, mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225), im=None):
+    """Build 4 TTA crops (256-scale + 236-scale, each with horizontal mirror) from raw bytes (or an already decoded image)."""
+    if im is None:
+        im = _decode(raw_bytes)
 
     mean_arr = np.array(mean, dtype=np.float32)[:, None, None]
     std_arr = np.array(std, dtype=np.float32)[:, None, None]
@@ -179,6 +204,7 @@ def _combine_with_symptoms(p_fmd, p_lsd, symptom_ids):
             urgency=info_map.get(names[k], dflt)[0],
             flag=info_map.get(names[k], dflt)[1],
             note=info_map.get(names[k], dflt)[2],
+            profile_only=names[k] in set(ml.ensure()[3].get("profile_only", [])),
         )
         for k in order
         if k == order[0] or p_comb[k] >= 0.03
@@ -208,7 +234,7 @@ def _build_fallback_categories(p_fmd, p_lsd):
             "id": "foot",
             "name": "Foot",
             "score": round(float(p_fmd), 3),
-            "summary": "Hoof, interdigital, lower limb, teat, or muzzle/oral sores and lameness.",
+            "summary": "Hoof, interdigital, lower limb, or muzzle/oral sores and lameness.",
             "diseases": [
                 "Foot-and-mouth disease",
                 "Foot rot or foot infection",
@@ -217,14 +243,41 @@ def _build_fallback_categories(p_fmd, p_lsd):
             "symptoms": ["foot_swelling", "hoof_lesions", "lameness", "mouth_blisters"],
         },
     ]
+    cats.append({
+        "id": "udder",
+        "name": "Udder or teat",
+        "score": round(float(min(1.0, p_fmd + p_lsd)), 3),
+        "summary": "Scabs, sores, blisters, cracks or swelling on the teats or udder. Common causes are injury, pseudocowpox, herpes mammillitis and cowpox/buffalopox. FMD and lumpy skin disease can also affect the teats but usually come with mouth, foot or skin signs and fever.",
+        "diseases": ["Mastitis", "Foot-and-mouth disease", "Lumpy skin disease"],
+        "symptoms": ["udder_swelling", "abnormal_milk", "milk_drop", "mouth_blisters", "skin_nodules"],
+    })
     cats.sort(key=lambda c: c["score"], reverse=True)
     return cats
 
 
 def predict_image(raw_bytes, symptoms=None):
     sess, meta = _ensure()
+    im = _decode(raw_bytes)
+    detail = detail_score(im)
+    if detail < MIN_DETAIL:
+        return {
+            "is_cattle": False,
+            "identified": False,
+            "identified_name": None,
+            "confidence": 0.0,
+            "margin": 0.0,
+            "cattle_similarity": 0.0,
+            "detail_score": round(detail, 2),
+            "results": [],
+            "fallback_categories": [],
+            "message": "This image has almost no visible detail (flat colour or smooth gradient), so it cannot be a photo of an animal. Upload a clear photo of the animal's muzzle, mouth, hooves, or skin.",
+            "raw_probs": {},
+            "model": f"{meta['algo']} (4-view TTA)",
+            "dataset_doi": meta["dataset"]["doi"],
+        }
     inp = preprocess_tta(
         raw_bytes,
+        im=im,
         size=meta.get("image_size", 224),
         mean=meta.get("mean", [0.485, 0.456, 0.406]),
         std=meta.get("std", [0.229, 0.224, 0.225]),
@@ -310,6 +363,10 @@ def predict_image(raw_bytes, symptoms=None):
     top1, top2 = candidates[0], candidates[1]
     margin = round(top1["prob"] - top2["prob"], 3)
     identified = bool(top1["prob"] >= CONF_THRESHOLD and margin >= MARGIN_THRESHOLD)
+    lesion_signal = p_fmd + p_lsd
+    mixed = top1["name"].startswith("Healthy") and lesion_signal >= MIXED_LESION_SIGNAL
+    if mixed:
+        identified = False   # a "Healthy" headline over a visible lesion signal would reassure wrongly
 
     out = {
         "is_cattle": True,
@@ -320,6 +377,8 @@ def predict_image(raw_bytes, symptoms=None):
         "cattle_similarity": round(max_sim, 3),
         "results": candidates,
         "fallback_categories": [] if identified else _build_fallback_categories(p_fmd, p_lsd),
+        "mixed_signal": mixed,
+        "message": None if identified else NOT_IDENTIFIED_MESSAGE,
         "raw_probs": raw,
         "model": f"{meta['algo']} (4-view TTA)",
         "dataset_doi": meta["dataset"]["doi"],

@@ -127,6 +127,7 @@ def train():
     # 2) Add 100 cases drawn from the cited/expert profiles for every profiled disease (for IDEAL diseases the tick sign comes from the cited profile, not the IDEAL rows),
     #    so classic presentations of every disease are learned, not only the fixed patterns of the Kaggle rows.
     real_ideal = {lab[i] for i in range(len(lab)) if srcs[i] == "ideal"}
+    data_backed = set(lab)   # diseases with at least one row from a data file (IDEAL, Kaggle, symptom table)
     r_ext = np.random.default_rng(42)
     for nm in D:
         p = np.full(len(SYMPTOMS), 0.02)
@@ -149,8 +150,9 @@ def train():
             res[nm] = dict(loss=log_loss(y, P, labels=np.arange(len(names))), top1=100 * float(np.mean(P.argmax(1) == y)),
                            top3=100 * float(np.mean([y[i] in np.argsort(P[i])[-3:] for i in range(len(y))])))
     best = min(res, key=lambda q: res[q]["loss"]) if res else "Bernoulli Naive Bayes"
+    profile_only = sorted(set(names) - data_backed)   # learned only from cases generated from the cited/expert profile: treat their results with extra caution
     meta = dict(source=src, n=int(len(y)), diseases=len(names), algo=best, acc=round(res[best]["top1"], 1) if res else None,
-                top3=round(res[best]["top3"], 1) if res else None, sourced=sum(v != "author" for v in PROV.values()), baseline=round(100 * float(np.bincount(y).max()) / len(y), 1), compared={q: round(v["top1"], 1) for q, v in res.items()})
+                top3=round(res[best]["top3"], 1) if res else None, sourced=sum(v != "author" for v in PROV.values()), baseline=round(100 * float(np.bincount(y).max()) / len(y), 1), compared={q: round(v["top1"], 1) for q, v in res.items()}, profile_only=profile_only)
     if res:
         pred = Ps[best].argmax(1)
         meta["recall"] = {names[k]: round(100 * float(np.mean(pred[y == k] == k)), 1) for k in range(len(names))}
@@ -189,5 +191,5 @@ def predict(ids):
     else:
         raw_p = 0.5 * p_bnb + 0.5 * mdl.predict_proba(x)[0]
     p = adjust(raw_p, names); order = np.argsort(p)[::-1][:3]
-    dflt = ("See a vet", "", "", {}); INFO = {**D, **EXTRA}
-    return [dict(name=names[k], prob=round(float(p[k]), 3), urgency=INFO.get(names[k], dflt)[0], flag=INFO.get(names[k], dflt)[1], note=INFO.get(names[k], dflt)[2]) for k in order if k == order[0] or p[k] >= 0.03]
+    dflt = ("See a vet", "", "", {}); INFO = {**D, **EXTRA}; po = set(_.get("profile_only", []))
+    return [dict(name=names[k], prob=round(float(p[k]), 3), urgency=INFO.get(names[k], dflt)[0], flag=INFO.get(names[k], dflt)[1], note=INFO.get(names[k], dflt)[2], profile_only=names[k] in po) for k in order if k == order[0] or p[k] >= 0.03]

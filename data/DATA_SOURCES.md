@@ -1,19 +1,19 @@
 # Disease model data: provenance
 
-The project has one disease model (`model.joblib`, trained by `python train_model.py` from the files below). Cross-validated top-1 67.1% and top-3 86.1% over 6,266 cases and 60 diseases (real IDEAL cases 34.5%, Kaggle 83.9%, simulated table cases 74.1%, profile cases 61.2%). Exact duplicate rows are removed before training and testing; earlier figures (80.7%, 84.6%) counted repeated rows in both train and test folds. Diseases with no real IDEAL rows also get 100 cases generated from their cited/expert profile.
+The project has one disease model (`model.joblib`, trained by `python train_model.py` from the files below). Cross-validated top-1 73.5% and top-3 91.2% over 6,364 cases and 60 diseases (real IDEAL cases 33.6%, Kaggle 87.1%, simulated table cases 75.2%, profile cases 72.9%). Exact duplicate rows are removed before training and testing; earlier figures (80.7%, 84.6%) counted repeated rows in both train and test folds. Diseases with no real IDEAL rows also get 100 cases generated from their cited/expert profile.
 
 ## Real data: IDEAL (3 diseases, `data/real_cases.csv`)
 IDEAL project database, University of Edinburgh DataShare, hdl 10283/3572 (Bronsvoort et al. 2013, BMC Vet Res 9:171). 120 laboratory-confirmed clinical episodes from 99 Kenyan calves:
 Gastrointestinal worm infection 58, Theileriosis 41, Coccidiosis 21. Build with `tools/build_ideal_cases.py <folder with the IDEAL csv files>`. Check the DataShare licence before redistributing.
 
-## Kaggle data (5 diseases, `data/kaggle_cases.csv`)
-`animal_disease_dataset.csv` (43,778 rows): Anthrax, Black quarter (blackleg), Foot-and-mouth disease, Lumpy skin disease ("lumpy virus"), Pneumonia. Build with `tools/build_kaggle_cases.py <csv> [cases per disease]`.
+## Kaggle data (4 diseases, `data/kaggle_cases.csv`)
+`animal_disease_dataset.csv` (43,778 rows): Anthrax, Black quarter (blackleg), Foot-and-mouth disease, Lumpy skin disease ("lumpy virus"). The dataset's Pneumonia rows are excluded: they list painless lumps, loss of appetite and depression, which is not a respiratory picture and made the model link lumps to pneumonia. Build with `tools/build_kaggle_cases.py <csv> [cases per disease]`.
 - Symptoms are mapped onto the app's symptom list; six new symptoms were added for signs it lacked (hoof lesions, limb swelling, crackling under the skin, chills, sweating, chest discomfort).
 - Each disease is randomly balanced to 100 cases. The file is only about 82 repeated symptom templates, and all 43,778 rows would outnumber the 120 real cases 360 to 1.
 - Temperature of 103 F or more is mapped to fever. Animal and age are not used (they carry no disease signal in this file).
 
 ## Limits to keep in mind
-1. **Lumpy skin disease and pneumonia cannot be told apart.** Every row of both has the identical symptoms (depression, loss of appetite, painless lumps). The model splits about 50/50 between them, and no model can do better on this data.
+1. **Kaggle's Pneumonia rows were removed** (identical symptoms to its Lumpy skin disease rows). Pneumonia, like seven other diseases (Bloat, Diarrhoea or enteritis, Fascioliasis, Foot rot, Mange, Metritis, Rumen acidosis), is now learned only from cases generated from its expert profile. They are flagged `profile_only` in results.
 2. **The real and Kaggle data have different styles.** Symptoms alone identify the data source perfectly (AUC 1.000): real cases have about 5.7 signs, Kaggle cases exactly 3 from a narrow list. Only 1% of real cases are predicted as a Kaggle disease and 0% the other way. So it chooses a group by the style of the input, not by clinical likelihood, and it never really weighs, say, Theileriosis against Anthrax. `python tools/source_check.py` reproduces this.
 3. "Many ticks" is ignored by the model, because it only marks the IDEAL source (95-100% of its cases, none of Kaggle's).
 4. The Kaggle diseases score near their ceiling (about 80%), because of limit 1. The real diseases stay weak: coccidiosis and worm infection look alike on symptoms.

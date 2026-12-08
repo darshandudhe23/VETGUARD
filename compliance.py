@@ -24,7 +24,7 @@ def calc(ts, now, tests=()):
     r["mOk"] = int(not r["ban"] and r["milk"] <= now)
     r["eOk"] = int(not r["ban"] and r["meat"] <= now)
     for p, ok in (("milk", "mOk"), ("meat", "eOk")):  # a positive residue test blocks until a later negative test
-        last = max((x for x in tests if x["p"] == p), key=lambda x: x["s"], default=None)
+        last = max((x for x in tests if x["p"] == p), key=lambda x: (x["s"], x.get("id", 0)), default=None)   # id breaks ties when two tests share a millisecond
         r["pos_" + p] = int(bool(last and last["res"] == "pos"))
         if r["pos_" + p]: r[ok] = 0; r["fl"].append("Residue test positive (%s): a later negative test is required" % p)
     return r

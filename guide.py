@@ -15,6 +15,13 @@ AUTHOR_KEEP = {
     "Foot-and-mouth disease": ("fever", "off_feed", "milk_drop"),
     "Bloat": ("off_feed", "depression"),
     "Bovine ephemeral fever (three-day sickness)": ("stiff_muscles", "lameness", "milk_drop"),
+    # The guide omits these, so they were learned at ~0.01 and ticking them counted as evidence AGAINST the disease
+    # (cough + nasal discharge + fever + off feed did not return Pneumonia in the top 3). Defining signs of the disease, so kept.
+    "Pneumonia or respiratory infection": ("fever", "off_feed"),
+    "Infectious bovine rhinotracheitis (IBR)": ("fever", "off_feed"),
+    "Black quarter": ("muscle_swelling",),
+    "Mange or skin infestation": ("itching",),
+    "Milk fever (low calcium)": ("off_feed",),
 }
 
 def load():

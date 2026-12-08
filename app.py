@@ -47,7 +47,7 @@ class Treatment(db.Model):
 class ResidueTest(db.Model):
     id = db.Column(db.Integer, primary_key=True); a = db.Column(db.String(20), db.ForeignKey("animal.id")); p = db.Column(db.String(5))
     kit = db.Column(db.String(60)); res = db.Column(db.String(3)); s = db.Column(db.BigInteger); who = db.Column(db.String(80)); note = db.Column(db.String(200))
-    def j(self): return dict(a=self.a, p=self.p, kit=self.kit, res=self.res, s=self.s, who=self.who, note=self.note or "")
+    def j(self): return dict(id=self.id, a=self.a, p=self.p, kit=self.kit, res=self.res, s=self.s, who=self.who, note=self.note or "")
 class Certificate(db.Model):
     id = db.Column(db.Integer, primary_key=True); code = db.Column(db.String(20), unique=True); product = db.Column(db.String(5))
     ids = db.Column(db.Text); issued = db.Column(db.BigInteger); expires = db.Column(db.BigInteger); who = db.Column(db.String(60))
