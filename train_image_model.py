@@ -1,16 +1,18 @@
-"""Train and benchmark a multi-dataset cattle disease image classifier + non-cattle OOD gate.
+"""Train and calibrate a multi-dataset cattle disease image classifier + non-cattle OOD gate.
 
-Cattle datasets used:
-1. Mendeley Data FMD-LSD Differential Diagnosis (DOI: 10.17632/ggpwpscjvm.1, CC BY 4.0): 1,683 field images
-2. Zenodo FMD Cattle (DOI: 10.5281/zenodo.7779246, CC BY 4.0): 374 clinical mouth/hoof/teat images
-3. Mendeley Data Lumpy Skin Images Dataset (DOI: 10.17632/w36hpf86j2.1): 1,019 unique skin images
+Datasets used:
+1. Mendeley Data FMD-LSD Differential Diagnosis (DOI: 10.17632/ggpwpscjvm.1, CC BY 4.0)
+2. Zenodo FMD Cattle (DOI: 10.5281/zenodo.7779246, CC BY 4.0) - excluding '~' backup duplicates
+3. Mendeley Data Lumpy Skin Images Dataset (DOI: 10.17632/w36hpf86j2.1, CC BY 4.0)
+4. Hugging Face cowteats1 (450 healthy cow teat controls)
+5. Non-cattle controls: Imagenette2-320 + synthetic UI/gradient/noise patterns
 
-Non-cattle (NOT_CATTLE) class & OOD calibration:
-- Diverse everyday objects/animals/scenes from Imagenette2-320 + synthetic UI/noise/gradient patterns.
-- Exports dual-output ONNX (logits + L2-normalized embedding) and calibrated cosine OOD threshold.
+Includes square-root class weighting, post-hoc temperature scaling on validation NLL,
+and validation-calibrated OOD cosine threshold.
 """
 import argparse
 import hashlib
+import io
 import json
 import os
 import random
@@ -22,6 +24,7 @@ from collections import Counter
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
+from scipy.optimize import minimize_scalar
 from sklearn.metrics import (
     accuracy_score,
     balanced_accuracy_score,
@@ -70,6 +73,12 @@ SOURCES = {
         "download_url": "https://data.mendeley.com/public-files/datasets/w36hpf86j2/files/9bac7442-f3db-4ed8-b39c-b66c48e3677f/file_downloaded",
         "license": "CC BY 4.0",
     },
+    "hf_cowteats": {
+        "name": "Cowteats1 Healthy Cow Teat Dataset (Hugging Face)",
+        "url": "https://huggingface.co/datasets/lakshmikarpolam/cowteats1",
+        "download_url": "https://huggingface.co/datasets/lakshmikarpolam/cowteats1/resolve/main/data/train-00000-of-00001-097606405c8d15ac.parquet",
+        "license": "Public Hugging Face dataset",
+    },
     "imagenette": {
         "name": "Imagenette2-320 (non-cattle everyday scene & object controls)",
         "url": "https://s3.amazonaws.com/fast-ai-imageclas/imagenette2-320.tgz",
@@ -99,7 +108,7 @@ def _collect_dir(folder, label_name, seen_hashes, samples, source_tag, limit=Non
         return 0
     added = 0
     for fname in sorted(os.listdir(folder)):
-        if fname.startswith("."):
+        if fname.startswith(".") or fname.endswith("~"):
             continue
         fpath = os.path.join(folder, fname)
         if not os.path.isfile(fpath):
@@ -121,99 +130,105 @@ def _collect_dir(folder, label_name, seen_hashes, samples, source_tag, limit=Non
     return added
 
 
+def _collect_cowteats_parquet(parquet_path, label_name, seen_hashes, samples, source_tag):
+    if not os.path.exists(parquet_path):
+        return 0
+    import pyarrow.parquet as pq
+    table = pq.read_table(parquet_path)
+    added = 0
+    for row in table.to_pylist():
+        raw = row["image"]["bytes"]
+        h = hashlib.sha256(raw).hexdigest()
+        if h in seen_hashes:
+            continue
+        try:
+            with Image.open(io.BytesIO(raw)) as im:
+                prep = _prep_pil(im)
+            seen_hashes.add(h)
+            samples.append((prep, CLASS_TO_IDX[label_name], source_tag))
+            added += 1
+        except Exception:
+            continue
+    return added
+
+
 def _generate_synthetic_non_cattle(n=250, seed=42):
-    """Generate UI-like rectangles, text-block stripes, gradients, checkerboards, and noise patterns."""
     rng = random.Random(seed)
     np_rng = np.random.default_rng(seed)
     out = []
     for i in range(n):
         mode = i % 5
         if mode == 0:
-            # Solid or smooth gradient
             c1 = np_rng.integers(0, 256, size=(3,), dtype=np.uint8)
             c2 = np_rng.integers(0, 256, size=(3,), dtype=np.uint8)
             t = np.linspace(0, 1, 256, dtype=np.float32)[:, None, None]
             arr = (c1[None, None, :] * (1 - t) + c2[None, None, :] * t).astype(np.uint8)
-            arr = np.broadcast_to(arr, (256, 256, 3)).copy()
-            im = Image.fromarray(arr)
+            im = Image.fromarray(np.broadcast_to(arr, (256, 256, 3)).copy())
         elif mode == 1:
-            # UI/screenshot-like cards and text bars
             bg = tuple(int(x) for x in np_rng.integers(20, 250, size=3))
             im = Image.new("RGB", (256, 256), bg)
             draw = ImageDraw.Draw(im)
             for _ in range(rng.randint(5, 16)):
                 x0, y0 = rng.randint(0, 200), rng.randint(0, 220)
                 x1, y1 = min(255, x0 + rng.randint(25, 180)), min(255, y0 + rng.randint(8, 45))
-                col = tuple(int(x) for x in np_rng.integers(0, 256, size=3))
-                draw.rectangle([x0, y0, x1, y1], fill=col)
+                draw.rectangle([x0, y0, x1, y1], fill=tuple(int(x) for x in np_rng.integers(0, 256, size=3)))
         elif mode == 2:
-            # Random noise / texture
-            arr = np_rng.integers(0, 256, size=(256, 256, 3), dtype=np.uint8)
-            im = Image.fromarray(arr)
+            im = Image.fromarray(np_rng.integers(0, 256, size=(256, 256, 3), dtype=np.uint8))
         elif mode == 3:
-            # Geometric circles / lines (charts / icons)
             bg = tuple(int(x) for x in np_rng.integers(0, 255, size=3))
             im = Image.new("RGB", (256, 256), bg)
             draw = ImageDraw.Draw(im)
             for _ in range(rng.randint(4, 12)):
-                x0, y0 = rng.randint(0, 180), rng.randint(0, 180)
-                r = rng.randint(15, 70)
-                col = tuple(int(x) for x in np_rng.integers(0, 256, size=3))
-                draw.ellipse([x0, y0, x0 + r, y0 + r], fill=col)
+                x0, y0, r = rng.randint(0, 180), rng.randint(0, 180), rng.randint(15, 70)
+                draw.ellipse([x0, y0, x0 + r, y0 + r], fill=tuple(int(x) for x in np_rng.integers(0, 256, size=3)))
         else:
-            # Checkerboard / grid
             sq = rng.choice([16, 32, 64])
             c1 = np_rng.integers(0, 256, size=3, dtype=np.uint8)
             c2 = np_rng.integers(0, 256, size=3, dtype=np.uint8)
             yy, xx = np.indices((256, 256))
-            mask = ((xx // sq + yy // sq) % 2) == 0
-            arr = np.where(mask[..., None], c1, c2)
-            im = Image.fromarray(arr)
+            im = Image.fromarray(np.where((((xx // sq + yy // sq) % 2) == 0)[..., None], c1, c2))
         out.append((im, CLASS_TO_IDX["NOT_CATTLE"], "synthetic_ood"))
     return out
 
 
 def ensure_downloads(datasets_root):
     os.makedirs(datasets_root, exist_ok=True)
-    # 1. Mendeley FMD-LSD
     fmd_lsd_dir = os.path.join(datasets_root, "fmd_lsd")
     if not os.path.isdir(os.path.join(fmd_lsd_dir, "images")):
         zp = os.path.join(datasets_root, "FMD_LSD.zip")
         if not os.path.exists(zp):
-            print("Downloading Mendeley FMD-LSD dataset...")
             urllib.request.urlretrieve(SOURCES["mendeley_fmd_lsd"]["download_url"], zp)
         with zipfile.ZipFile(zp) as zf:
             zf.extractall(fmd_lsd_dir)
 
-    # 2. Zenodo FMD Cattle
     zen_dir = os.path.join(datasets_root, "zenodo_fmd", "extracted")
     if not os.path.isdir(os.path.join(zen_dir, "FMD_Cattle")):
         zp = os.path.join(datasets_root, "zenodo_fmd", "FMD_Cattle.zip")
         os.makedirs(os.path.dirname(zp), exist_ok=True)
         if not os.path.exists(zp):
-            print("Downloading Zenodo FMD Cattle dataset...")
             urllib.request.urlretrieve(SOURCES["zenodo_fmd"]["download_url"], zp)
         with zipfile.ZipFile(zp) as zf:
             zf.extractall(zen_dir)
 
-    # 3. Mendeley Lumpy Skin
     mlsd_dir = os.path.join(datasets_root, "mendeley_lsd", "extracted")
     if not os.path.isdir(os.path.join(mlsd_dir, "Lumpy Skin")):
         zp = os.path.join(datasets_root, "mendeley_lsd", "lsd.zip")
         os.makedirs(os.path.dirname(zp), exist_ok=True)
         if not os.path.exists(zp):
-            print("Downloading Mendeley Lumpy Skin dataset...")
             urllib.request.urlretrieve(SOURCES["mendeley_lsd"]["download_url"], zp)
         with zipfile.ZipFile(zp) as zf:
             zf.extractall(mlsd_dir)
 
-    # 4. Imagenette2-320 (non-cattle controls)
+    ct_path = os.path.join(datasets_root, "cowteats", "train.parquet")
+    if not os.path.exists(ct_path):
+        os.makedirs(os.path.dirname(ct_path), exist_ok=True)
+        urllib.request.urlretrieve(SOURCES["hf_cowteats"]["download_url"], ct_path)
+
     img_dir = os.path.join(datasets_root, "imagenette", "imagenette2-320")
     if not os.path.isdir(os.path.join(img_dir, "train")):
         tp = os.path.join(datasets_root, "imagenette", "imagenette2-320.tgz")
         os.makedirs(os.path.dirname(tp), exist_ok=True)
         if not os.path.exists(tp):
-            print("Downloading Imagenette2-320 non-cattle dataset...")
             urllib.request.urlretrieve(SOURCES["imagenette"]["url"], tp)
         with tarfile.open(tp, "r:gz") as tf:
             tf.extractall(os.path.join(datasets_root, "imagenette"))
@@ -223,39 +238,37 @@ def load_all_datasets(datasets_root, seed=42):
     seen_hashes = set()
     samples = []
 
-    # 1. Mendeley FMD-LSD (1,683)
     base1 = os.path.join(datasets_root, "fmd_lsd", "images")
     for cls in ["FMD", "HEALTHY FMD", "HEALTHY LSD", "LSD"]:
         n = _collect_dir(os.path.join(base1, cls), cls, seen_hashes, samples, "mendeley_fmd_lsd")
         print(f"  mendeley_fmd_lsd/{cls}: {n}")
 
-    # 2. Zenodo FMD Cattle (0=Healthy FMD control, 1=FMD lesion)
     base2 = os.path.join(datasets_root, "zenodo_fmd", "extracted", "FMD_Cattle")
     n0 = _collect_dir(os.path.join(base2, "0"), "HEALTHY FMD", seen_hashes, samples, "zenodo_fmd")
     n1 = _collect_dir(os.path.join(base2, "1"), "FMD", seen_hashes, samples, "zenodo_fmd")
     print(f"  zenodo_fmd/0 (HEALTHY FMD): {n0}, zenodo_fmd/1 (FMD): {n1}")
 
-    # 3. Mendeley Lumpy Skin (Lumpy Skin=LSD, Normal Skin=HEALTHY LSD)
     base3 = os.path.join(datasets_root, "mendeley_lsd", "extracted")
     nl = _collect_dir(os.path.join(base3, "Lumpy Skin"), "LSD", seen_hashes, samples, "mendeley_lsd")
     nn = _collect_dir(os.path.join(base3, "Normal Skin"), "HEALTHY LSD", seen_hashes, samples, "mendeley_lsd")
     print(f"  mendeley_lsd/Lumpy Skin (LSD): {nl}, Normal Skin (HEALTHY LSD): {nn}")
 
-    # 4. Non-cattle real photos from Imagenette2-320 train (balanced across all 10 non-cattle folders)
+    ct_path = os.path.join(datasets_root, "cowteats", "train.parquet")
+    nct = _collect_cowteats_parquet(ct_path, "HEALTHY FMD", seen_hashes, samples, "hf_cowteats")
+    print(f"  hf_cowteats (HEALTHY FMD/teat): {nct}")
+
     img_train = os.path.join(datasets_root, "imagenette", "imagenette2-320", "train")
     nc_real = 0
     for sub in sorted(os.listdir(img_train)):
         sub_p = os.path.join(img_train, sub)
         if os.path.isdir(sub_p):
-            nc_real += _collect_dir(sub_p, "NOT_CATTLE", seen_hashes, samples, "imagenette_train", limit=140)
+            nc_real += _collect_dir(sub_p, "NOT_CATTLE", seen_hashes, samples, "imagenette_train", limit=150)
     print(f"  imagenette_train (NOT_CATTLE): {nc_real}")
 
-    # 5. Synthetic UI/noise/gradient patterns
     syn = _generate_synthetic_non_cattle(250, seed=seed)
     samples.extend(syn)
     print(f"  synthetic_ood (NOT_CATTLE): {len(syn)}")
 
-    # Independent unseen OOD test pool from Imagenette2-320 val + fresh synthetic OOD
     ood_val_samples = []
     img_val = os.path.join(datasets_root, "imagenette", "imagenette2-320", "val")
     for sub in sorted(os.listdir(img_val)):
@@ -264,7 +277,6 @@ def load_all_datasets(datasets_root, seed=42):
             _collect_dir(sub_p, "NOT_CATTLE", seen_hashes, ood_val_samples, "imagenette_val", limit=50)
     ood_val_samples.extend(_generate_synthetic_non_cattle(100, seed=seed + 999))
     print(f"  independent unseen OOD test pool: {len(ood_val_samples)}")
-
     return samples, ood_val_samples
 
 
@@ -277,33 +289,30 @@ class CachedImageDataset(Dataset):
         return len(self.items)
 
     def __getitem__(self, idx):
-        img, label = self.items[idx][0], self.items[idx][1]
-        return self.transform(img), label
+        return self.transform(self.items[idx][0]), self.items[idx][1]
 
 
 class DualOutputBackbone(nn.Module):
-    """Wraps a backbone to return (logits, l2_normalized_embedding) for classification + OOD gating."""
-
     def __init__(self, arch, num_classes=5):
         super().__init__()
         self.arch = arch
-        if arch == "mobilenet_v3_large":
-            weights = models.MobileNet_V3_Large_Weights.DEFAULT
-            m = models.mobilenet_v3_large(weights=weights)
+        if arch == "resnet18":
+            m = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+            self.stem = nn.Sequential(m.conv1, m.bn1, m.relu, m.maxpool, m.layer1, m.layer2, m.layer3, m.layer4, m.avgpool)
+            self.head = nn.Linear(m.fc.in_features, num_classes)
+        elif arch == "resnet34":
+            m = models.resnet34(weights=models.ResNet34_Weights.DEFAULT)
+            self.stem = nn.Sequential(m.conv1, m.bn1, m.relu, m.maxpool, m.layer1, m.layer2, m.layer3, m.layer4, m.avgpool)
+            self.head = nn.Linear(m.fc.in_features, num_classes)
+        elif arch == "mobilenet_v3_large":
+            m = models.mobilenet_v3_large(weights=models.MobileNet_V3_Large_Weights.DEFAULT)
             for pname, p in m.named_parameters():
-                if not pname.startswith(("features.12", "features.13", "features.14", "features.15", "features.16", "classifier")):
+                if not pname.startswith(("features.10", "features.11", "features.12", "features.13", "features.14", "features.15", "features.16", "classifier")):
                     p.requires_grad = False
             self.features = m.features
             self.avgpool = m.avgpool
             self.proj = nn.Sequential(m.classifier[0], m.classifier[1], m.classifier[2])
-            in_f = m.classifier[3].in_features
-            self.head = nn.Linear(in_f, num_classes)
-        elif arch == "resnet18":
-            weights = models.ResNet18_Weights.DEFAULT
-            m = models.resnet18(weights=weights)
-            self.stem = nn.Sequential(m.conv1, m.bn1, m.relu, m.maxpool, m.layer1, m.layer2, m.layer3, m.layer4, m.avgpool)
-            in_f = m.fc.in_features
-            self.head = nn.Linear(in_f, num_classes)
+            self.head = nn.Linear(m.classifier[3].in_features, num_classes)
         else:
             raise ValueError(f"Unknown architecture: {arch}")
 
@@ -318,22 +327,29 @@ class DualOutputBackbone(nn.Module):
         return logits, emb_norm
 
 
-def evaluate_model(model, loader, device):
+def _softmax_np(logits, temp=1.0):
+    z = logits / temp
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+def evaluate_model(model, loader, device, temp=1.0):
     model.eval()
-    probs_all, emb_all, labels_all = [], [], []
+    logits_all, emb_all, labels_all = [], [], []
     with torch.no_grad():
         for x, y in loader:
-            x = x.to(device)
-            logits, emb = model(x)
-            probs = torch.softmax(logits, dim=1).cpu().numpy()
-            probs_all.append(probs)
+            logits, emb = model(x.to(device))
+            logits_all.append(logits.cpu().numpy())
             emb_all.append(emb.cpu().numpy())
             labels_all.append(y.numpy())
-    probs = np.vstack(probs_all)
+    logits = np.vstack(logits_all)
+    probs = _softmax_np(logits, temp=temp)
     embs = np.vstack(emb_all)
     y_true = np.concatenate(labels_all)
     y_pred = probs.argmax(axis=1)
     return {
+        "logits": logits,
         "probs": probs,
         "embs": embs,
         "y_true": y_true,
@@ -345,14 +361,23 @@ def evaluate_model(model, loader, device):
     }
 
 
+def fit_temperature(val_logits, val_y):
+    def nll(t):
+        p = _softmax_np(val_logits, temp=float(t))
+        return float(log_loss(val_y, p, labels=list(range(len(CLASSES)))))
+    res = minimize_scalar(nll, bounds=(0.5, 4.0), method="bounded")
+    return round(float(res.x), 3)
+
+
 def train_candidate(arch, train_items, val_items, class_weights, epochs, batch_size, device):
     train_tf = transforms.Compose([
-        transforms.RandomResizedCrop(IMG_SIZE, scale=(0.70, 1.0), ratio=(0.85, 1.15)),
+        transforms.RandomResizedCrop(IMG_SIZE, scale=(0.68, 1.0), ratio=(0.85, 1.15)),
         transforms.RandomHorizontalFlip(),
         transforms.RandomRotation(15),
         transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.15, hue=0.04),
         transforms.ToTensor(),
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+        transforms.RandomErasing(p=0.15, scale=(0.02, 0.12)),
     ])
     eval_tf = transforms.Compose([
         transforms.Resize(256),
@@ -367,14 +392,10 @@ def train_candidate(arch, train_items, val_items, class_weights, epochs, batch_s
     model = DualOutputBackbone(arch, num_classes=len(CLASSES)).to(device)
     criterion = nn.CrossEntropyLoss(weight=class_weights.to(device), label_smoothing=0.05)
     trainable = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(trainable, lr=3e-4, weight_decay=1e-4)
+    optimizer = torch.optim.AdamW(trainable, lr=2.5e-4, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
-    best_score = -1.0
-    best_loss = 1e9
-    best_state = None
-    best_metrics = None
-
+    best_score, best_loss, best_state, best_metrics = -1.0, 1e9, None, None
     t0 = time.time()
     for epoch in range(1, epochs + 1):
         model.train()
@@ -395,17 +416,15 @@ def train_candidate(arch, train_items, val_items, class_weights, epochs, batch_s
             f"| val_acc={val_m['acc']*100:.1f}% | val_macro_f1={val_m['macro_f1']*100:.1f}% | val_loss={val_m['loss']:.4f}"
         )
         if val_m["macro_f1"] > best_score or (abs(val_m["macro_f1"] - best_score) < 1e-4 and val_m["loss"] < best_loss):
-            best_score = val_m["macro_f1"]
-            best_loss = val_m["loss"]
+            best_score, best_loss = val_m["macro_f1"], val_m["loss"]
             best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
             best_metrics = val_m
 
-    elapsed = time.time() - t0
     model.load_state_dict(best_state)
-    return model, best_metrics, elapsed
+    return model, best_metrics, time.time() - t0
 
 
-def compute_centroids_and_ood_threshold(model, train_items, val_items, ood_items, batch_size, device):
+def compute_centroids_and_ood(model, train_items, val_items, ood_items, temp, batch_size, device):
     eval_tf = transforms.Compose([
         transforms.Resize(256),
         transforms.CenterCrop(IMG_SIZE),
@@ -413,40 +432,33 @@ def compute_centroids_and_ood_threshold(model, train_items, val_items, ood_items
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ])
     tr_loader = DataLoader(CachedImageDataset(train_items, eval_tf), batch_size=batch_size, shuffle=False, num_workers=0)
-    tr_m = evaluate_model(model, tr_loader, device)
+    tr_m = evaluate_model(model, tr_loader, device, temp=temp)
 
     centroids = {}
     for cls in CATTLE_CLASSES:
-        cidx = CLASS_TO_IDX[cls]
-        mask = tr_m["y_true"] == cidx
+        mask = tr_m["y_true"] == CLASS_TO_IDX[cls]
         c_vec = tr_m["embs"][mask].mean(axis=0)
-        c_vec = c_vec / (np.linalg.norm(c_vec) + 1e-8)
-        centroids[cls] = c_vec
-
-    centroid_mat = np.stack([centroids[c] for c in CATTLE_CLASSES], axis=0)  # [4, D]
+        centroids[cls] = c_vec / (np.linalg.norm(c_vec) + 1e-8)
+    centroid_mat = np.stack([centroids[c] for c in CATTLE_CLASSES], axis=0)
 
     val_loader = DataLoader(CachedImageDataset(val_items, eval_tf), batch_size=batch_size, shuffle=False, num_workers=0)
-    val_m = evaluate_model(model, val_loader, device)
+    val_m = evaluate_model(model, val_loader, device, temp=temp)
     cattle_mask = val_m["y_true"] != CLASS_TO_IDX["NOT_CATTLE"]
     cattle_sims = (val_m["embs"][cattle_mask] @ centroid_mat.T).max(axis=1)
 
     ood_loader = DataLoader(CachedImageDataset(ood_items, eval_tf), batch_size=batch_size, shuffle=False, num_workers=0)
-    ood_m = evaluate_model(model, ood_loader, device)
+    ood_m = evaluate_model(model, ood_loader, device, temp=temp)
     ood_sims = (ood_m["embs"] @ centroid_mat.T).max(axis=1)
     ood_p_nc = ood_m["probs"][:, CLASS_TO_IDX["NOT_CATTLE"]]
 
-    # Set threshold at 2nd percentile of real cattle val similarity (keeps >=98% real cattle)
-    # while rejecting unfamiliar out-of-distribution non-cattle embeddings.
     sim_thresh = float(np.percentile(cattle_sims, 2.0))
     ood_rejected = (ood_p_nc >= 0.25) | (ood_sims < sim_thresh)
     cattle_kept = (val_m["probs"][cattle_mask, CLASS_TO_IDX["NOT_CATTLE"]] < 0.25) & (cattle_sims >= sim_thresh)
-
     print(f"OOD cosine threshold={sim_thresh:.3f} | cattle val kept={cattle_kept.mean()*100:.1f}% | unseen OOD rejected={ood_rejected.mean()*100:.1f}%")
     return {c: centroids[c].tolist() for c in CATTLE_CLASSES}, round(sim_thresh, 4), round(float(ood_rejected.mean() * 100.0), 1)
 
 
 def clinical_metrics(probs, y_true):
-    """Evaluate 4 clinical outputs: FMD, LSD, Healthy (cattle), NOT_CATTLE."""
     clin_labels = ["Foot-and-mouth disease", "Lumpy skin disease", "Healthy", "Not cattle"]
     p_clin = np.column_stack([
         probs[:, CLASS_TO_IDX["FMD"]],
@@ -515,12 +527,12 @@ def export_onnx(model, out_path, sample_tensor):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train multi-dataset VetGuard cattle vision model with non-cattle rejection.")
+    parser = argparse.ArgumentParser(description="Train multi-dataset VetGuard cattle vision model.")
     parser.add_argument("--datasets-root", default=os.path.join(ROOT, "data", "datasets"))
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--epochs", type=int, default=6)
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--models", nargs="+", default=["resnet18", "mobilenet_v3_large"])
+    parser.add_argument("--models", nargs="+", default=["resnet18", "resnet34"])
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -540,23 +552,25 @@ def main():
     train_idx, temp_idx = next(sss1.split(np.zeros(len(samples)), labels))
     sss2 = StratifiedShuffleSplit(n_splits=1, test_size=0.50, random_state=args.seed)
     val_rel, test_rel = next(sss2.split(np.zeros(len(temp_idx)), labels[temp_idx]))
-    val_idx = temp_idx[val_rel]
-    test_idx = temp_idx[test_rel]
+    val_idx, test_idx = temp_idx[val_rel], temp_idx[test_rel]
 
     train_items = [samples[i] for i in train_idx]
     val_items = [samples[i] for i in val_idx]
     test_items = [samples[i] for i in test_idx]
     print(f"Split sizes: train={len(train_items)}, val={len(val_items)}, test={len(test_items)}")
 
+    # Square-root inverse class weights prevent extreme healthy->LSD false positives while helping FMD recall
     train_counts = Counter(s[1] for s in train_items)
-    raw_weights = [len(train_items) / (len(CLASSES) * train_counts[i]) for i in range(len(CLASSES))]
-    class_weights = torch.tensor(raw_weights, dtype=torch.float32)
+    raw_w = np.array([np.sqrt(len(train_items) / (len(CLASSES) * train_counts[i])) for i in range(len(CLASSES))], dtype=np.float32)
+    raw_w = raw_w / raw_w.mean()
+    class_weights = torch.tensor(raw_w, dtype=torch.float32)
+    print("Class weights (sqrt balanced):", {CLASSES[i]: round(float(raw_w[i]), 3) for i in range(len(CLASSES))})
 
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     print(f"Training on device: {device}")
 
     candidates_summary = {}
-    best_arch, best_model, best_val_f1, best_val_loss = None, None, -1.0, 1e9
+    best_arch, best_model, best_val_m, best_val_f1, best_val_loss = None, None, None, -1.0, 1e9
     for arch in args.models:
         print(f"\n=== Training candidate: {arch} ===")
         model, val_m, elapsed = train_candidate(
@@ -570,10 +584,11 @@ def main():
             "train_seconds": round(elapsed, 1),
         }
         if val_m["macro_f1"] > best_val_f1 or (abs(val_m["macro_f1"] - best_val_f1) < 1e-4 and val_m["loss"] < best_val_loss):
-            best_val_f1 = val_m["macro_f1"]
-            best_val_loss = val_m["loss"]
-            best_arch = arch
-            best_model = model
+            best_val_f1, best_val_loss = val_m["macro_f1"], val_m["loss"]
+            best_arch, best_model, best_val_m = arch, model, val_m
+
+    temp = fit_temperature(best_val_m["logits"], best_val_m["y_true"])
+    print(f"\nCalibrated validation temperature T={temp}")
 
     eval_tf = transforms.Compose([
         transforms.Resize(256),
@@ -582,16 +597,17 @@ def main():
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ])
     test_loader = DataLoader(CachedImageDataset(test_items, eval_tf), batch_size=args.batch_size, shuffle=False, num_workers=0)
-    test_m = evaluate_model(best_model, test_loader, device)
+    test_m = evaluate_model(best_model, test_loader, device, temp=temp)
     clin_m = clinical_metrics(test_m["probs"], test_m["y_true"])
-    centroids, sim_thresh, unseen_ood_rej = compute_centroids_and_ood_threshold(
-        best_model, train_items, val_items, ood_val_samples, args.batch_size, device
+    centroids, sim_thresh, unseen_ood_rej = compute_centroids_and_ood(
+        best_model, train_items, val_items, ood_val_samples, temp, args.batch_size, device
     )
 
     print(f"\n=== Winner: {best_arch} ===")
     print(f"Held-out 5-class test: acc={test_m['acc']*100:.1f}%, balanced_acc={test_m['balanced_acc']*100:.1f}%, macro_f1={test_m['macro_f1']*100:.1f}%")
     print(f"Held-out 4-class clinical+OOD: acc={clin_m['acc']}%, balanced_acc={clin_m['balanced_acc']}%, macro_f1={clin_m['macro_f1']}%")
     print("Per-class clinical test report:", json.dumps(clin_m["per_class"], indent=2))
+    print("Clinical confusion matrix:", clin_m["confusion_matrix"])
 
     sample_batch = torch.stack([eval_tf(test_items[i][0]) for i in range(min(4, len(test_items)))])
     export_onnx(best_model, ONNX_PATH, sample_batch)
@@ -600,6 +616,7 @@ def main():
     meta = {
         "available": True,
         "algo": best_arch,
+        "temperature": temp,
         "image_size": IMG_SIZE,
         "mean": IMAGENET_MEAN,
         "std": IMAGENET_STD,
@@ -609,7 +626,7 @@ def main():
         "ood_sim_threshold": sim_thresh,
         "not_cattle_prob_threshold": 0.25,
         "dataset": {
-            "name": "Multi-source Cattle FMD/LSD + Non-Cattle OOD Benchmark",
+            "name": "Multi-source Cattle FMD/LSD/Teat-Control + Non-Cattle OOD Benchmark",
             "doi": "10.17632/ggpwpscjvm.1; 10.5281/zenodo.7779246; 10.17632/w36hpf86j2.1",
             "sources": list(SOURCES.values()),
             "total_images": len(samples),

@@ -8,6 +8,14 @@ Signs that ml.py had but the guide does not list are dropped for guide-covered d
 import csv, os
 EVID = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "guide_evidence.csv")
 DEFAULT_P = 0.6
+# Signs the guide does not list but that are established for a notifiable disease. Dropping them made fever count as evidence AGAINST
+# foot-and-mouth disease (fever + mouth blisters ranked it below Vesicular stomatitis). They keep ml.py's author probability and are marked
+# "author signs" in the provenance. A veterinarian should review this list.
+AUTHOR_KEEP = {
+    "Foot-and-mouth disease": ("fever", "off_feed", "milk_drop"),
+    "Bloat": ("off_feed", "depression"),
+    "Bovine ephemeral fever (three-day sickness)": ("stiff_muscles", "lameness", "milk_drop"),
+}
 
 def load():
     ev = {}
@@ -36,6 +44,9 @@ def grounded(D):
         if nm in ev:
             prof[nm] = {s: p.get(s, DEFAULT_P) for s in ev[nm]}
             prov[nm] = "guide p.%s" % next(iter(ev[nm].values()))[1]
+            keep = [s for s in AUTHOR_KEEP.get(nm, ()) if s in p]
+            for s in keep: prof[nm][s] = p[s]
+            if keep: prov[nm] += " + author signs (%s)" % ", ".join(keep)
         else:
             prof[nm], prov[nm] = dict(p), "author"
     real = load_ideal(); merge_ideal(prof, real)

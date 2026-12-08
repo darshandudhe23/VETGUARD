@@ -209,16 +209,16 @@ const an=id=>A.find(a=>a.id===id);
 function render(){
 const S=A.map(a=>({a,r:calc(a.id)})),bm=S.filter(x=>!x.r.mOk).length,be=S.filter(x=>!x.r.eOk).length;
 $('#kpis').innerHTML=[[A.length,'Animals registered'],[bm,'Animals with milk blocked'],[be,'Animals with meat blocked'],[T.length,'Treatments logged']].map(k=>'<div class="card kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>').join('');
-$('#reg').innerHTML=S.map(x=>'<tr><td>'+x.a.id+'</td><td>'+x.a.nm+'</td><td>'+x.a.br+'</td><td>'+x.a.f+'</td><td>'+pill(x.r,'milk')+'</td><td>'+pill(x.r,'meat')+'</td></tr>').join('');
+$('#reg').innerHTML=S.map(x=>'<tr><td>'+esc(x.a.id)+'</td><td>'+esc(x.a.nm)+'</td><td>'+esc(x.a.br)+'</td><td>'+esc(x.a.f)+'</td><td>'+pill(x.r,'milk')+'</td><td>'+pill(x.r,'meat')+'</td></tr>').join('');
 $('#tb').innerHTML=T.slice().sort((a,b)=>b.s-a.s).map(t=>{const r=calc(t.a);return '<tr><td>'+esc(an(t.a)?.nm||t.a)+'</td><td>'+DR[t.d].n+'</td><td>'+t.o+' mg/kg</td><td>'+t.n+'</td><td>'+esc(t.v)+'</td><td>'+rel(r,'milk')+'</td><td>'+rel(r,'meat')+'</td></tr>'}).join('');
 ch.forEach(c=>c.destroy());ch=[];
 if(window.Chart){const cnt={};T.forEach(t=>cnt[DR[t.d].n]=(cnt[DR[t.d].n]||0)+1);
 ch.push(new Chart($('#c1'),{type:'bar',data:{labels:Object.keys(cnt),datasets:[{data:Object.values(cnt),backgroundColor:'#0e7c7b'}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}));
 ch.push(new Chart($('#c2'),{type:'doughnut',data:{labels:['Safe to sell','Blocked'],datasets:[{data:[A.length-bm,bm],backgroundColor:['#1b7f4b','#c0392b']}]}}))}
-const opts=A.map(a=>'<option value="'+a.id+'">'+a.nm+' ('+a.id+')</option>').join('');
+const opts=A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nm)+' ('+esc(a.id)+')</option>').join('');
 ['#ta','#ga'].forEach(s=>{const v=$(s).value;$(s).innerHTML=opts;if(v)$(s).value=v});
 $('#td').innerHTML=Object.keys(DR).map(k=>'<option value="'+k+'">'+DR[k].n+'</option>').join('');
-if(!$('#bl').innerHTML)$('#bl').innerHTML=A.map(a=>'<label style="font-weight:400;margin:.2rem 0"><input type="checkbox" value="'+a.id+'" checked> '+a.nm+'</label>').join('');
+if(!$('#bl').innerHTML)$('#bl').innerHTML=A.map(a=>'<label style="font-weight:400;margin:.2rem 0"><input type="checkbox" value="'+esc(a.id)+'" checked> '+esc(a.nm)+'</label>').join('');
 drug()}
 function drug(){const d=DR[$('#td').value];$('#calc').innerHTML='<h3>Withdrawal preview</h3>'+(d.ban?'<p><b>'+d.n+'</b> must not be used in food-producing animals. Saving it permanently blocks the animal and raises an alert.</p>':'<p><b>'+d.n+'</b></p><p>Milk: '+d.m+' hours after last dose</p><p>Meat: '+d.e+' days after last dose</p><p>Reference MRL: milk '+(d.mm||'n/a')+', meat '+(d.me||'n/a')+' ug/kg. Source: '+esc(d.src)+'</p><p>Label dose: '+d.dose+' mg/kg, up to '+d.md+' days. Higher doses, longer courses and repeats widen the period automatically.</p>')}
 function show(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));scrollTo(0,0);if(t==='dash')render();if(t==='au')loadAudit()}
@@ -226,7 +226,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-t]');if(a)
 $('#td').onchange=drug;
 $('#tf').onsubmit=async e=>{e.preventDefault();const b={a:$('#ta').value,d:$('#td').value,o:+$('#to').value,n:+$('#tn').value,v:$('#tv').value.trim(),fm:+$('#tfm').value||0,fe:+$('#tfe').value||0,why:$('#tw').value};const r=await fetch('/api/treatments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok){alert((await r.json()).error||'Could not save');return}await load();$('#tv').value=''};
 $('#g1').onclick=()=>{const a=an($('#ga').value),k=$('#gp').value,r=calc(a.id),ok=r.ban?false:k==='milk'?r.mOk:r.eOk;
-$('#g1r').innerHTML='<div class="banner '+(ok?'ok':'bad')+'">'+(ok?'Safe to sell':'Blocked')+'<small>'+a.nm+', '+k+': '+(r.ban?'prohibited drug on record':ok?'withdrawal period complete':r['pos_'+k]?'positive residue test, retest needed':'release in '+left(r[k]))+'</small></div>'+(ok?'<p><button class="btn" data-cert="'+a.id+'" data-prod="'+k+'">Issue certificate</button></p>':'')};
+$('#g1r').innerHTML='<div class="banner '+(ok?'ok':'bad')+'">'+(ok?'Safe to sell':'Blocked')+'<small>'+esc(a.nm)+', '+k+': '+(r.ban?'prohibited drug on record':ok?'withdrawal period complete':r['pos_'+k]?'positive residue test, retest needed':'release in '+left(r[k]))+'</small></div>'+(ok?'<p><button class="btn" data-cert="'+esc(a.id)+'" data-prod="'+k+'">Issue certificate</button></p>':'')};
 $('#g2').onclick=()=>{const ids=[...document.querySelectorAll('#bl input:checked')].map(x=>x.value),bad=ids.map(an).filter(a=>!calc(a.id).mOk);
 $('#g2r').innerHTML=ids.length?'<div class="banner '+(bad.length?'bad':'ok')+'">'+(bad.length?'Batch blocked':'Batch cleared')+'<small>'+(bad.length?'Remove milk from: '+esc(bad.map(a=>a.nm).join(', ')):ids.length+' animals checked, all clear')+'</small></div>'+(bad.length?'':'<p><button class="btn" data-cert="'+ids.join(',')+'" data-prod="milk">Issue certificate</button></p>'):'<p class="note">Tick at least one animal.</p>'};
 let VC=[],VX={};
@@ -293,7 +293,7 @@ if(ids.length<2){$('#hcr').innerHTML='<h3>Result</h3><p class="note">Tick at lea
 const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symptoms:ids})}),j=await r.json();
 if(!r.ok){$('#hcr').innerHTML='<p class="note">'+esc(j.error||'Error')+'</p>';return}
 if($('#hca').value)$('#ta').value=$('#hca').value;const top=j.results[0];
-$('#hcr').innerHTML='<h3>Most likely conditions</h3>'+(top.urgency==='Emergency'&&top.prob>=0.5?'<div class="banner bad">Emergency signs<small>Call a veterinarian now.</small></div>':'')+(top.prob<0.4?'<p class="note">Low confidence. Add more symptoms or see a vet.</p>':'')+renderDiseaseBars(j.results)+'<div class="row"><button class="btn" data-t="tx">Log a treatment</button></div><p class="note">If a vet prescribes antibiotics, log them so milk and meat withdrawal times are tracked.</p>'};
+$('#hcr').innerHTML='<h3>Most likely conditions</h3>'+(top.urgency==='Emergency'&&top.prob>=0.5?'<div class="banner bad">Emergency signs<small>Call a veterinarian now.</small></div>':'')+(ids.length<3?'<p class="note">Only 2 symptoms ticked. Add 1–2 more signs if present for sharper ranking.</p>':'')+(top.prob<0.4?'<p class="note">Low confidence. Add more symptoms or see a vet.</p>':'')+renderDiseaseBars(j.results)+'<div class="row"><button class="btn" data-t="tx">Log a treatment</button></div><p class="note">If a vet prescribes antibiotics, log them so milk and meat withdrawal times are tracked.</p>'};
 function renderAn(){$('#anb').innerHTML=A.map(a=>'<tr><td>'+esc(a.id)+'</td><td>'+esc(a.nm)+'</td><td>'+esc(a.br)+'</td><td>'+esc(a.f)+'</td><td>'+esc(a.tag||'')+'</td><td><button class="btn g" data-edit="'+esc(a.id)+'">Edit</button></td></tr>').join('')}
 function resetA(){$('#aform').reset();$('#ai').disabled=false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const a=an(b.dataset.edit);$('#ai').value=a.id;$('#ai').disabled=true;$('#aname').value=a.nm;$('#abreed').value=a.br;$('#afarm').value=a.f;$('#atag').value=a.tag||'';$('#amsg').textContent='Editing '+a.nm;scrollTo(0,0)});

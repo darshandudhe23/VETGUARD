@@ -1,18 +1,35 @@
-import os, re, time, secrets, hashlib, json, csv, io
+import os, re, time, secrets, hashlib, json, csv, io, math, sys, threading
 from collections import defaultdict, deque
 from functools import wraps
 from flask import Flask, request, session, redirect, jsonify, render_template, Response
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 import compliance, ml, image_ml
 try:
     import segno
 except ImportError:
     segno = None
 
+PROD = os.getenv("VETGUARD_ENV") == "production" or bool(os.getenv("DYNO"))   # DYNO is set on Heroku
+def secret_key():
+    """SECRET_KEY from the environment. Without it: refuse in production, otherwise create a random key once and keep it in instance/,
+    so sessions cannot be forged with a well-known default and survive restarts and several workers."""
+    k = os.getenv("SECRET_KEY")
+    if k: return k
+    if PROD: sys.exit("SECRET_KEY must be set in production (e.g. python -c \"import secrets; print(secrets.token_hex(32))\")")
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "instance"); f = os.path.join(d, "secret_key")
+    try:
+        if os.path.exists(f): return open(f).read().strip()
+        os.makedirs(d, exist_ok=True); k = secrets.token_hex(32); open(f, "w").write(k); return k
+    except OSError: return secrets.token_hex(32)
+
 app = Flask(__name__)
-app.config.update(SECRET_KEY=os.getenv("SECRET_KEY", "dev-change-me"), MAX_CONTENT_LENGTH=24 * 1024 * 1024,
+PROXIES = int(os.getenv("VETGUARD_PROXIES", "1" if os.getenv("DYNO") else "0"))   # number of reverse proxies in front (Heroku: 1)
+if PROXIES: app.wsgi_app = ProxyFix(app.wsgi_app, x_for=PROXIES, x_proto=PROXIES, x_host=PROXIES)   # real client IP for the rate limits
+app.config.update(SECRET_KEY=secret_key(), SESSION_COOKIE_SECURE=PROD, MAX_CONTENT_LENGTH=24 * 1024 * 1024,
                   SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
                   SQLALCHEMY_DATABASE_URI=os.getenv("DATABASE_URL", "sqlite:///vetguard.db").replace("postgres://", "postgresql://", 1))
 db = SQLAlchemy(app)
@@ -42,22 +59,45 @@ class Vaccination(db.Model):
 class AuditLog(db.Model):
     id = db.Column(db.Integer, primary_key=True); s = db.Column(db.BigInteger); who = db.Column(db.String(60)); act = db.Column(db.String(120))
     det = db.Column(db.String(300)); prev = db.Column(db.String(64)); h = db.Column(db.String(64))
+    __table_args__ = (db.Index("ix_audit_prev", "prev", unique=True),)   # two rows can never claim the same predecessor, so the chain cannot fork
+class RateHit(db.Model):
+    id = db.Column(db.Integer, primary_key=True); k = db.Column(db.String(120), index=True); t = db.Column(db.Float, index=True)
 
 now = lambda: int(time.time() * 1000)
 
 def digest(prev, s, who, act, det): return hashlib.sha256("|".join([prev, str(s), who, act, det]).encode()).hexdigest()
+_audit_lock = threading.Lock()
 def log(act, det=""):
-    """Append a hash-chained audit record: each row's hash covers the previous row's hash."""
-    last, act, det = AuditLog.query.order_by(AuditLog.id.desc()).first(), act[:120], det[:300]
-    prev, s, who = (last.h if last else "0"), now(), session.get("u", "-")
-    db.session.add(AuditLog(s=s, who=who, act=act, det=det, prev=prev, h=digest(prev, s, who, act, det))); db.session.commit()
+    """Append a hash-chained audit record: each row's hash covers the previous row's hash.
+    The lock serialises threads of this process; the unique index on `prev` catches other processes, and the write is retried."""
+    act, det, who = act[:120], det[:300], session.get("u", "-")
+    with _audit_lock:
+        for _ in range(10):
+            last = AuditLog.query.order_by(AuditLog.id.desc()).first()
+            prev, s = (last.h if last else "0"), now()
+            db.session.add(AuditLog(s=s, who=who, act=act, det=det, prev=prev, h=digest(prev, s, who, act, det)))
+            try: db.session.commit(); return
+            except IntegrityError: db.session.rollback()
+        raise RuntimeError("Could not append to the audit log")
 tok = lambda: session.setdefault("csrf", secrets.token_hex(16))
-hits = defaultdict(deque)  # in-memory, per process
+_hit_lock = threading.Lock()
 def limited(key, n, sec):
-    t, q = time.time(), hits[key]
-    while q and t - q[0] > sec: q.popleft()
-    if len(q) >= n: return True
-    q.append(t); return False
+    """DB-backed sliding-window rate limiter shared across workers and servers."""
+    t0 = time.time()
+    cutoff = t0 - sec
+    with _hit_lock:
+        try:
+            RateHit.query.filter(RateHit.t < cutoff).delete(synchronize_session=False)
+            cnt = RateHit.query.filter(RateHit.k == key[:120], RateHit.t >= cutoff).count()
+            if cnt >= n:
+                db.session.commit()
+                return True
+            db.session.add(RateHit(k=key[:120], t=t0))
+            db.session.commit()
+            return False
+        except Exception:
+            db.session.rollback()
+            return False
 
 @app.before_request
 def guard():
@@ -113,17 +153,27 @@ def data():
                    drugs=compliance.public(), sym=ml.SYMPTOMS, vax=compliance.VAX, vacc=[v.j() for v in Vaccination.query.all()], tests=tl, model=ml.info(), image_model=image_ml.info(), amu=dict(f=compliance.amu_farms(ts, [(a.id, a.f) for a in an], t0), a={a.id: compliance.amu_animal([t for t in ts if t["a"] == a.id], t0) for a in an}, lim=compliance.LIM), status={a.id: compliance.calc([t for t in ts if t["a"] == a.id], t0, [x for x in tl if x["a"] == a.id]) for a in an})
 
 ID = re.compile(r"^[A-Za-z0-9-]{3,20}$")
+def sv(x): return x.strip() if isinstance(x, str) else ""   # JSON can send lists/objects/numbers: never treat them as text or dict keys
+def num(x, default=None):
+    """Finite float or None. Rejects NaN, Infinity, booleans and non-numbers."""
+    if x is None or x == "": return default
+    if isinstance(x, bool): return None
+    try: v = float(x)
+    except (ValueError, TypeError, OverflowError): return None
+    return v if math.isfinite(v) else None
 def tagv(b):
-    t = str(b.get("tag", "")).strip()
+    t = sv(b.get("tag"))
     return t if re.fullmatch(r"[0-9A-Za-z-]{0,20}", t) else None
 def fields(b):
-    v = [str(b.get(k, "")).strip() for k in ("nm", "br", "f")]
+    v = [sv(b.get(k)) for k in ("nm", "br", "f")]
     return (v[0][:60], v[1][:60], v[2][:100]) if all(v) else None
 
 @app.post("/api/animals")
 @auth
 def add_animal():
-    b = request.get_json(silent=True) or {}; i = str(b.get("id", "")).strip(); c = fields(b)
+    b = request.get_json(silent=True) or {}
+    if not isinstance(b, dict): return jsonify(error="Invalid request"), 400
+    i = sv(b.get("id")); c = fields(b)
     if not ID.match(i) or not c: return jsonify(error="Tag must be 3-20 letters, digits or hyphens, and name, breed and farm are required"), 400
     tg = tagv(b)
     if tg is None: return jsonify(error="National ID may contain letters, digits and hyphens only (max 20)"), 400
@@ -133,10 +183,12 @@ def add_animal():
 @app.put("/api/animals/<aid>")
 @auth
 def edit_animal(aid):
-    a, c = db.session.get(Animal, aid), fields(request.get_json(silent=True) or {})
+    b = request.get_json(silent=True) or {}
+    if not isinstance(b, dict): return jsonify(error="Invalid request"), 400
+    a, c = db.session.get(Animal, aid), fields(b)
     if not a: return jsonify(error="Animal not found"), 404
     if not c: return jsonify(error="Name, breed and farm are required"), 400
-    tg = tagv(request.get_json(silent=True) or {})
+    tg = tagv(b)
     if tg is None: return jsonify(error="National ID may contain letters, digits and hyphens only (max 20)"), 400
     a.nm, a.br, a.f, a.tag = c + (tg,); db.session.commit(); return jsonify(ok=True)
 
@@ -144,16 +196,18 @@ def edit_animal(aid):
 @auth
 def add_treatment():
     b = request.get_json(silent=True) or {}
-    try: o, n, fm, fe = float(b["o"]), int(b["n"]), float(b.get("fm") or 0), float(b.get("fe") or 0)
-    except (KeyError, ValueError, TypeError): return jsonify(error="Dose and course length are required"), 400
-    if b.get("d") not in compliance.DRUGS or not db.session.get(Animal, b.get("a")) or o <= 0 or not 1 <= n <= 14 \
-       or not 0 <= fm <= 8760 or not 0 <= fe <= 365 or not str(b.get("v", "")).strip():
+    if not isinstance(b, dict): return jsonify(error="Invalid request"), 400
+    o, fm, fe, n = num(b.get("o")), num(b.get("fm"), 0.0), num(b.get("fe"), 0.0), num(b.get("n"))
+    if o is None or n is None or fm is None or fe is None or n != int(n): return jsonify(error="Dose and course length are required and must be numbers"), 400
+    n, d, a, v = int(n), sv(b.get("d")), sv(b.get("a")), sv(b.get("v"))
+    if d not in compliance.DRUGS or not db.session.get(Animal, a) or not 0 < o <= 1000 or not 1 <= n <= 14 \
+       or not 0 <= fm <= 8760 or not 0 <= fe <= 365 or not v:
         return jsonify(error="Check animal, drug, dose, course length, intervals and veterinarian"), 400
-    why = str(b.get("why", "")).strip()[:200]
-    st = compliance.amu_animal([x.j() for x in Treatment.query.filter_by(a=b["a"])] + [dict(d=b["d"], n=n, s=now())], now())
+    why = sv(b.get("why"))[:200]
+    st = compliance.amu_animal([x.j() for x in Treatment.query.filter_by(a=a)] + [dict(d=d, n=n, s=now())], now())
     if st["status"] == "over" and not why:
         return jsonify(error="AMU limit exceeded: " + "; ".join(st["reasons"]) + ". Add a justification to save anyway."), 409
-    t = Treatment(a=b["a"], d=b["d"], o=o, n=n, v=str(b["v"]).strip()[:80], s=now(), fm=fm, fe=fe, why=why, bio=False)
+    t = Treatment(a=a, d=d, o=o, n=n, v=v[:80], s=now(), fm=fm, fe=fe, why=why, bio=False)
     db.session.add(t); db.session.commit(); return jsonify(t.j()), 201
 
 @app.get("/api/status/<aid>")
@@ -163,7 +217,8 @@ def status(aid): return jsonify(live(aid))
 @app.post("/api/predict")
 @auth
 def predict():
-    ids = (request.get_json(silent=True) or {}).get("symptoms")
+    body = request.get_json(silent=True)
+    ids = body.get("symptoms") if isinstance(body, dict) else None
     if not isinstance(ids, list) or len(set(map(str, ids))) < 2: return jsonify(error="Select at least two symptoms for a more reliable result"), 400
     try: return jsonify(results=ml.predict([str(i) for i in ids[:40]]))
     except ValueError as e: return jsonify(error=str(e)), 400
@@ -186,6 +241,8 @@ def predict_image():
                 symptoms = [str(x) for x in parsed[:40]]
         except ValueError:
             symptoms = [s.strip() for s in sym_raw.split(",") if s.strip()][:40]
+    unknown = [s for s in symptoms if s not in ml.IDX]
+    if unknown: return jsonify(error="Unknown symptom: " + ", ".join(u[:40] for u in unknown[:3])), 400
     try:
         res = image_ml.predict_image(raw, symptoms=symptoms or None)
         res["image_name"] = os.path.basename(f.filename)[:80]
@@ -202,10 +259,11 @@ def live(aid):
 @auth
 def add_test():
     b = request.get_json(silent=True) or {}
-    if not db.session.get(Animal, b.get("a")) or b.get("p") not in ("milk", "meat") or b.get("res") not in ("neg", "pos") \
-       or not str(b.get("by", "")).strip() or not str(b.get("kit", "")).strip():
+    if not isinstance(b, dict): return jsonify(error="Invalid request"), 400
+    a, p, res, by, kit = sv(b.get("a")), sv(b.get("p")), sv(b.get("res")), sv(b.get("by")), sv(b.get("kit"))
+    if not db.session.get(Animal, a) or p not in ("milk", "meat") or res not in ("neg", "pos") or not by or not kit:
         return jsonify(error="Check animal, sample, method, result and tester"), 400
-    x = ResidueTest(a=b["a"], p=b["p"], kit=str(b["kit"])[:60], res=b["res"], s=now(), who=str(b["by"]).strip()[:80], note=str(b.get("note", "")).strip()[:200])
+    x = ResidueTest(a=a, p=p, kit=kit[:60], res=res, s=now(), who=by[:80], note=sv(b.get("note"))[:200])
     db.session.add(x); db.session.commit(); return jsonify(x.j()), 201
 
 CERT_HOURS = {"milk": 24, "meat": 72}  # demo validity periods
@@ -213,7 +271,9 @@ CERT_HOURS = {"milk": 24, "meat": 72}  # demo validity periods
 @app.post("/api/certificate")
 @auth
 def make_cert():
-    b = request.get_json(silent=True) or {}; ids, prod = b.get("animals"), b.get("product")
+    b = request.get_json(silent=True) or {}
+    if not isinstance(b, dict): return jsonify(error="Invalid request"), 400
+    ids, prod = b.get("animals"), sv(b.get("product"))
     if prod not in CERT_HOURS or not isinstance(ids, list) or not 0 < len(ids) <= 200: return jsonify(error="Choose animals and a product"), 400
     ids = list(dict.fromkeys(str(i) for i in ids)); key = "mOk" if prod == "milk" else "eOk"
     for i in ids:
@@ -231,8 +291,7 @@ def verify(code):
     if not c: return render_template("verify.html", c=None), 404
     key, rows = ("mOk" if c.product == "milk" else "eOk"), []
     for i in c.ids.split(","):
-        a, r = db.session.get(Animal, i), live(i)
-        rows.append(dict(id=i, nm=a.nm if a else i, f=a.f if a else "", ok=bool(r[key])))
+        rows.append(dict(id=i, ok=bool(live(i)[key])))   # public page: tag and status only, no animal name or farm
     fmt = lambda ms: time.strftime("%d %b %Y, %H:%M", time.localtime(ms / 1000))
     return render_template("verify.html", c=c, rows=rows, expired=now() > c.expires, valid=all(x["ok"] for x in rows) and now() <= c.expires,
                            issued=fmt(c.issued), until=fmt(c.expires), qr=qr_svg(request.host_url.rstrip("/") + "/verify/" + code))
@@ -241,11 +300,13 @@ def verify(code):
 @auth
 def add_vax():
     b = request.get_json(silent=True) or {}
-    try: s = int(b["s"])
-    except (KeyError, ValueError, TypeError): return jsonify(error="Date required"), 400
-    if not db.session.get(Animal, b.get("a")) or b.get("vac") not in compliance.VAX or not str(b.get("by", "")).strip() or not now() - 3650 * 86400000 <= s <= now() + 86400000:
+    if not isinstance(b, dict): return jsonify(error="Invalid request"), 400
+    s = num(b.get("s")); a, vac, by = sv(b.get("a")), sv(b.get("vac")), sv(b.get("by"))
+    if s is None: return jsonify(error="Date required"), 400
+    s = int(s)
+    if not db.session.get(Animal, a) or vac not in compliance.VAX or not by or not now() - 3650 * 86400000 <= s <= now() + 86400000:
         return jsonify(error="Check animal, vaccine, date (not in the future) and who gave it"), 400
-    v = Vaccination(a=b["a"], vac=b["vac"], s=s, who=str(b["by"]).strip()[:80]); db.session.add(v); db.session.commit(); return jsonify(v.j()), 201
+    v = Vaccination(a=a, vac=vac, s=s, who=by[:80]); db.session.add(v); db.session.commit(); return jsonify(v.j()), 201
 
 @app.get("/api/audit")
 @auth
@@ -289,8 +350,15 @@ def seed():
     for c, typ in (("fm", "FLOAT DEFAULT 0"), ("fe", "FLOAT DEFAULT 0"), ("why", "VARCHAR(200)")):
         if c not in cols: db.session.execute(text("ALTER TABLE treatment ADD COLUMN %s %s" % (c, typ)))
     if "tag" not in [c["name"] for c in inspect(db.engine).get_columns("animal")]: db.session.execute(text("ALTER TABLE animal ADD COLUMN tag VARCHAR(20)"))
+    if "ix_audit_prev" not in [i["name"] for i in inspect(db.engine).get_indexes("audit_log")]:
+        try: db.session.execute(text("CREATE UNIQUE INDEX ix_audit_prev ON audit_log (prev)")); db.session.commit()
+        except Exception: db.session.rollback(); print("WARNING: could not add the unique index on audit_log.prev (existing duplicate rows?)")
     if not User.query.first():
-        db.session.add(User(username="admin", pw=generate_password_hash(os.getenv("ADMIN_PASSWORD", "vetguard123"))))
+        pw = os.getenv("ADMIN_PASSWORD")
+        if not pw:
+            if PROD: sys.exit("ADMIN_PASSWORD must be set in production before the first start")
+            pw = "vetguard123"; print("WARNING: using the default admin password (vetguard123). Set ADMIN_PASSWORD before real use.")
+        db.session.add(User(username="admin", pw=generate_password_hash(pw)))
     if not Animal.query.first():
         for r in [("IN-GJ-0001","Lakshmi","Gir","Patil Dairy, Pune"),("IN-GJ-0002","Ganga","Sahiwal","Patil Dairy, Pune"),("IN-MH-0103","Kali","Murrah buffalo","Shinde Farm, Satara"),("IN-MH-0104","Gauri","HF crossbred","Shinde Farm, Satara"),("IN-MH-0205","Radha","Jaffarabadi buffalo","Jadhav Farm, Nashik"),("IN-MH-0206","Nandini","Murrah buffalo","Jadhav Farm, Nashik")]:
             db.session.add(Animal(id=r[0], nm=r[1], br=r[2], f=r[3]))

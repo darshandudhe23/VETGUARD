@@ -90,7 +90,7 @@ Recommendation: do not present this CSV as clinical data. If you want to mention
 The default model uses `data/real_cases.csv` (IDEAL, 120 lab-confirmed episodes, 99 calves, 3 diseases) with cross-validation grouped by calf.
 Results: 53.3% top-1 against 48.3% for always guessing the commonest disease. Theileriosis one-vs-rest AUC about 0.7; coccidiosis and worm infection about 0.55-0.6 (near chance).
 Conclusion: with symptoms alone, real data can only partly identify Theileriosis and cannot separate the two intestinal parasites. The scripts used for the section 6 experiment were removed once real-only training replaced it; its numbers describe the synthetic model only.
-Switch back to the synthetic 32-disease model with `VETGUARD_DATA=synthetic`.
+(Historical note: the separate synthetic, ideal, kaggle and combined model modes were later merged into the single model described in the README.)
 
 ## 8. Official Indian guideline (SVTG 2024): cross-check against real cases
 Source: *Standard Veterinary Treatment Guidelines for Livestock and Poultry*, DAHD (Govt of India) with FAO and USAID, Oct 2024, 406 pages. Full table: `data/svtg_vs_real.csv`.
@@ -99,9 +99,14 @@ Source: *Standard Veterinary Treatment Guidelines for Livestock and Poultry*, DA
 - **Coccidiosis:** no cattle entry in the guide (its coccidiosis chapter is for poultry). The app note for it is therefore uncited.
 - The guide covers many diseases the Australian guide lacked (haemorrhagic septicaemia, brucellosis, anthrax, trypanosomosis, rabies). It could replace the Australian guide as the cited source for the synthetic 32-disease model, which has not been done yet.
 
-## 9. Kaggle dataset added (combined model)
+## 9. Kaggle dataset added (since merged into the single model)
 At the project owner's request the Kaggle `animal_disease_dataset.csv` was added as extra training data and the original 3-disease real-data model was kept (`VETGUARD_DATA=ideal`). Section 5's findings still apply and now bound what the model can do:
 - Anthrax, Black quarter and Foot-and-mouth disease are found 100% of the time, and Lumpy skin disease and Pneumonia about 40-70%, because their rows share one identical symptom set (about 50/50 is the maximum).
 - Combined top-1 is 75.0%, but that is a blend: 81.6% on the Kaggle cases, 47.5% on the real IDEAL cases.
 - Symptoms alone identify the source perfectly (AUC 1.000; 5.7 signs per real case against exactly 3 for Kaggle). The combined model therefore behaves as two separate models joined together, so its ranking across the two groups reflects data style, not clinical likelihood.
 - The original 3-disease model scores 55.8% now against 53.3% before. The data and method are the same: adding six empty symptom columns changed the random forest's random feature sampling, so treat the two as equal.
+
+
+## Update: author signs restored for FMD
+
+The guide (p.15) does not list fever, off-feed or milk drop for foot-and-mouth disease. Dropping them made fever count as evidence against FMD. `guide.AUTHOR_KEEP` now keeps these three signs at the author's probabilities (0.9, 0.8, 0.8). They are author-assigned, not cited. A veterinarian should review them.

@@ -5,10 +5,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import log_loss
 from sklearn.model_selection import cross_val_predict, StratifiedKFold, StratifiedGroupKFold
-MODE = os.environ.get("VETGUARD_DATA", "extended")   # extended (default: IDEAL real + Kaggle + symptom-table diseases) | combined (the previous 8-disease model, kept unchanged) | ideal (the original 3 real diseases) | kaggle | synthetic
-MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model.joblib" if MODE == "combined" else "model_%s.joblib" % MODE)
+ROOT = os.path.dirname(os.path.abspath(__file__))
+MODEL = os.path.join(ROOT, "model.joblib")   # the one disease model
 _ALL = [("fever","Fever or hot body"),("off_feed","Not eating or ruminating"),("milk_drop","Sudden drop in milk"),("abnormal_milk","Clots, watery or bloody milk"),("udder_swelling","Hot, swollen or hard udder"),("mouth_blisters","Blisters or sores in mouth or on feet"),("drooling","Drooling or frothy saliva"),("lameness","Lameness or reluctance to walk"),("skin_nodules","Firm lumps or nodules on skin"),("swollen_lymph","Swollen lymph glands"),("nasal_discharge","Nasal discharge"),("cough","Coughing"),("breathing_difficulty","Fast or difficult breathing"),("throat_swelling","Swelling of throat or neck"),("muscle_swelling","Painful swelling in a limb or hip muscle"),("recumbent","Unable to stand"),("recent_calving","Calved in the last 2 weeks"),("bloated_abdomen","Swollen left side of abdomen"),("red_urine","Red or brown urine"),("pale_membranes","Pale or yellow gums and eyes"),("diarrhoea","Diarrhoea"),("dehydration","Sunken eyes, dry nose"),("weakness","Weakness or staggering"),("itching","Itching or rubbing"),("hair_loss","Hair loss, scabs or crusts"),("abortion","Aborted calf"),("foul_discharge","Foul-smelling vaginal discharge"),("sweet_breath","Sweet acetone smell on breath"),("weight_loss","Weight loss"),("sudden_death","Found dead suddenly"),("bleeding_orifices","Blood from nose, mouth or anus"),("tick_infestation","Many ticks on body"),("depression","Dull, depressed"),("eye_discharge","Watery or pus-like eye discharge"),("cloudy_eye","Cloudy or white eye surface"),("jaw_swelling","Swelling under the jaw"),("nervous_signs","Aggression, head pressing, circling or paralysis"),("stiff_muscles","Stiff muscles or rigid legs"),("foot_swelling","Swollen, foul-smelling foot or hoof"),("prolapse","Tissue protruding from the vagina"),("straining","Straining repeatedly"),("ring_lesions","Circular scaly patches on skin"),("hoof_lesions","Blisters or sores on the hooves"),("limb_swelling","Swelling of a limb or extremities"),("crepitus","Crackling sound or gas felt under the skin"),("chills","Chills or shivering"),("sweating","Sweating"),("chest_discomfort","Chest discomfort or painful breathing"),("joint_swelling","Swollen joints"),("abdominal_pain","Belly pain, kicking at the belly"),("bloody_diarrhoea","Bloody diarrhoea"),("warts","Warts or skin growths"),("tumours","Tumours or large growths"),("difficulty_swallowing","Difficulty chewing or swallowing"),("tongue_swelling","Swollen or hard tongue"),("face_swelling","Swelling of the face or lips"),("infertility","Repeat breeding or not conceiving"),("urination_difficulty","Straining or unable to urinate")]
-SYMPTOMS = _ALL if MODE == "extended" else _ALL[:48]   # the 10 symptoms added for the symptom-table diseases belong to extended only: spare zero columns would shift the older models slightly
+SYMPTOMS = _ALL
 IDX = {s: i for i, (s, _) in enumerate(SYMPTOMS)}
 # disease: (urgency, flag, note, {symptom: probability of being present}). Expert-style profiles: have a veterinarian review them.
 D = {
@@ -83,69 +83,66 @@ if os.environ.get("VETGUARD_PROFILES", "guide") == "guide":
 else:
     PROFILES, PROV = {k: v[3] for k, v in D.items()}, {k: "author" for k in D}
 
-def make(n=300, seed=0):
-    """Generate cases per disease. Each case reports only 40-100% of its signs, so the model learns from partial input."""
-    r, names, X, y = np.random.default_rng(seed), list(D), [], []
-    for k, nm in enumerate(names):
-        p = np.full(len(SYMPTOMS), 0.02)
-        for s, v in PROFILES[nm].items(): p[IDX[s]] = v
-        have, seen = r.random((n, len(p))) < p, r.random((n, 1)) * 0.6 + 0.4
-        X.append((have & (r.random((n, len(p))) < seen)).astype(int)); y += [k] * n
-    return np.vstack(X), np.array(y), names
+DATA = os.path.join(ROOT, "data", "real_cases.csv")      # IDEAL project, lab-confirmed real cases (3 diseases)
+KAGGLE = os.path.join(ROOT, "data", "kaggle_cases.csv")  # Kaggle animal-disease dataset, mapped and balanced (5 diseases)
+PARQUET = os.path.join(ROOT, "data", "parquet_cases.csv")  # cases simulated from the cow rows of data/vet_symptom_table.csv (see tools/build_parquet_cases.py)
+MASK = {"tick_infestation"}   # ticks only identify the IDEAL source (95-100% of its cases, none of Kaggle's), so they are blanked in IDEAL rows only.
+                              # The sign is still learned from the cited profiles (Theileriosis, Babesiosis, Anaplasmosis), so ticking it in the UI works.
+DEFAULT_TICK = 0.6
+# Diseases that occur mainly outside India (see their notes). Their probability is scaled down at prediction time so that, for example,
+# fever + mouth blisters ranks Foot-and-mouth disease above Vesicular stomatitis. This only reorders; they can still appear.
+REGION_PRIOR = {"Vesicular stomatitis": 0.1, "Heartwater": 0.1, "Rift Valley fever": 0.1, "Malignant catarrhal fever": 0.25}
 
-DATA = os.path.join(os.path.dirname(MODEL), "data", "real_cases.csv")      # IDEAL project, lab-confirmed real cases (3 diseases)
-KAGGLE = os.path.join(os.path.dirname(MODEL), "data", "kaggle_cases.csv")  # Kaggle animal-disease dataset, mapped and balanced (5 diseases)
-PARQUET = os.path.join(os.path.dirname(MODEL), "data", "parquet_cases.csv")  # cases simulated from the cow rows of data/vet_symptom_table.csv (see tools/build_parquet_cases.py)
-MASK = {"tick_infestation"}   # in the combined model ticks only identify the IDEAL source (95-100% of its cases, none of Kaggle's), so it is ignored
+def adjust(p, names):
+    """Apply REGION_PRIOR to a probability vector and renormalise."""
+    q = np.asarray(p, float) * np.array([REGION_PRIOR.get(n, 1.0) for n in names]); s = q.sum()
+    return q / s if s > 0 else np.asarray(p, float)
 
 def load_real():
-    """Case files: 0/1 columns named like the symptom ids plus a 'disease' column. Which files are used depends on VETGUARD_DATA."""
+    """Case files: 0/1 columns named like the symptom ids plus a 'disease' column. Returns (X, labels, groups, sources); empty if no files exist."""
     import csv
-    files = {"extended": [(DATA, "ideal"), (KAGGLE, "kaggle"), (PARQUET, "parquet")], "combined": [(DATA, "ideal"), (KAGGLE, "kaggle")], "ideal": [(DATA, "ideal")], "kaggle": [(KAGGLE, "kaggle")]}.get(MODE)
-    if not files: return None   # synthetic
     rows = []
-    for path, name in files:
+    for path, name in ((DATA, "ideal"), (KAGGLE, "kaggle"), (PARQUET, "parquet")):
         if os.path.exists(path): rows += [dict(r, _src=name, _i=i) for i, r in enumerate(csv.DictReader(open(path, encoding="utf-8"))) if (r.get("disease") or "").strip()]
-    if len(rows) < 30: return None
-    hide = MASK if MODE in ("combined", "extended") else set()
-    X = np.array([[0 if s in hide else (1 if str(r.get(s, "0")).strip().lower() in ("1", "yes", "true") else 0) for s, _ in SYMPTOMS] for r in rows])
+    X = np.array([[0 if (s in MASK and r["_src"] == "ideal") else (1 if str(r.get(s, "0")).strip().lower() in ("1", "yes", "true") else 0) for s, _ in SYMPTOMS] for r in rows]).reshape(len(rows), len(SYMPTOMS))
     g = [(r.get("CalfID") or "%s%d" % (r["_src"], r["_i"])) for r in rows]   # CalfID groups repeat visits of one animal
-    return X, [r["disease"].strip() for r in rows], g, np.array([r["_src"] for r in rows])
+    return X, [r["disease"].strip() for r in rows], g, np.array([r["_src"] for r in rows], dtype=object)
 
 def candidates(bal=False):
     w = "balanced" if bal else None   # bal: every disease counts equally, whatever its number of cases
-    return {"Bernoulli Naive Bayes": BernoulliNB(fit_prior=not bal), "Logistic regression": LogisticRegression(C=2.0, max_iter=1000, class_weight=w),
+    return {"Bernoulli Naive Bayes": BernoulliNB(fit_prior=not bal, alpha=0.5), "Logistic regression": LogisticRegression(C=2.0, max_iter=1000, class_weight=w),
             "Random forest": RandomForestClassifier(n_estimators=100, min_samples_leaf=2, random_state=1, class_weight=w)}
 
 def train():
-    """Compare three classifiers by cross-validated log loss, keep the best. Real cases are used if data/real_cases.csv exists."""
+    """Train the single disease model. Compares three classifiers by cross-validated log loss and keeps the best."""
     global _m
-    real = load_real()
-    bal, srcs = MODE in ("combined", "extended", "kaggle"), None
-    if real:
-        X, lab, grp, srcs = real
-        if MODE == "extended":
-            missing = [nm for nm in D if nm not in set(lab)]
-            if missing:
-                r_ext = np.random.default_rng(42)
-                for nm in missing:
-                    p = np.full(len(SYMPTOMS), 0.02)
-                    for s, v in PROFILES[nm].items():
-                        if s in IDX: p[IDX[s]] = v
-                    have, seen = r_ext.random((100, len(p))) < p, r_ext.random((100, 1)) * 0.6 + 0.4
-                    Xm = (have & (r_ext.random((100, len(p))) < seen)).astype(int)
-                    for s in MASK: Xm[:, IDX[s]] = 0
-                    X = np.vstack([X, Xm])
-                    lab += [nm] * 100
-                    grp += ["core_%s_%d" % (nm, i) for i in range(100)]
-                    srcs = np.concatenate([srcs, np.array(["core"] * 100)])
-        names = sorted(set(lab)); y = np.array([names.index(l) for l in lab])
-        src = {"extended": "real lab-confirmed IDEAL cases (3 diseases), Kaggle animal-disease cases (5 diseases), symptom-table cases (%d diseases) and core veterinary profiles (%d diseases)" % (len(set(lab) - {"Anthrax", "Black quarter", "Foot-and-mouth disease", "Lumpy skin disease", "Pneumonia or respiratory infection", "Gastrointestinal worm infection", "Theileriosis", "Coccidiosis"} - set(D)), len([nm for nm in D if nm in set(lab)])), "combined": "real lab-confirmed IDEAL cases (3 diseases) plus Kaggle animal-disease cases (5 diseases)", "ideal": "real cases from data/real_cases.csv (IDEAL project, lab-confirmed)", "kaggle": "Kaggle animal-disease cases"}[MODE]
-    else:
-        grp = None; X, y, names = make(); src = "synthetic cases generated from expert-style symptom profiles, not real records"
-    k, res = min(5, int(np.bincount(y).min())), {}
+    X, lab, grp, srcs = load_real(); lab = list(lab); grp = list(grp)
+    # 1) Drop exact duplicate rows (same disease, same signs, same source). The Kaggle and symptom-table files repeat rows,
+    #    and with one CV group per row the copies leaked into the test folds and inflated the accuracy.
+    seen, keep = set(), []
+    for i in range(len(lab)):
+        k = (lab[i], str(srcs[i]), X[i].tobytes())
+        if k not in seen: seen.add(k); keep.append(i)
+    X, lab, grp, srcs = X[keep], [lab[i] for i in keep], [grp[i] for i in keep], srcs[keep]
+    # 2) Add 100 cases drawn from the cited/expert profiles for every profiled disease (for IDEAL diseases the tick sign comes from the cited profile, not the IDEAL rows),
+    #    so classic presentations of every disease are learned, not only the fixed patterns of the Kaggle rows.
+    real_ideal = {lab[i] for i in range(len(lab)) if srcs[i] == "ideal"}
+    r_ext = np.random.default_rng(42)
+    for nm in D:
+        p = np.full(len(SYMPTOMS), 0.02)
+        for s, v in PROFILES[nm].items():
+            if s in IDX: p[IDX[s]] = D[nm][3].get(s, DEFAULT_TICK) if (nm in real_ideal and s in MASK) else v
+        have, seen_f = r_ext.random((100, len(p))) < p, r_ext.random((100, 1)) * 0.3 + 0.70
+        Xm = (have & (r_ext.random((100, len(p))) < seen_f)).astype(int)
+        X = np.vstack([X, Xm]); lab += [nm] * 100
+        grp += ["core_%s_%d" % (nm, i) for i in range(100)]
+        srcs = np.concatenate([srcs, np.array(["core"] * 100, dtype=object)])
+    names = sorted(set(lab)); y = np.array([names.index(l) for l in lab])
+    src = "real lab-confirmed IDEAL cases, Kaggle animal-disease cases, symptom-table cases and core veterinary profiles (%d diseases)" % len(names)
+    bal, res = True, {}   # bal: every disease counts equally, whatever its number of cases
+    k = min(5, int(np.bincount(y).min()))
     if k >= 2:
-        cv = StratifiedGroupKFold(k, shuffle=True, random_state=1) if grp is not None else StratifiedKFold(k, shuffle=True, random_state=1)
+        cv = StratifiedGroupKFold(k, shuffle=True, random_state=1)
         Ps = {}
         for nm, mdl in candidates(bal).items():
             P = Ps[nm] = cross_val_predict(mdl, X, y, cv=cv, groups=grp, method="predict_proba")
@@ -157,8 +154,10 @@ def train():
     if res:
         pred = Ps[best].argmax(1)
         meta["recall"] = {names[k]: round(100 * float(np.mean(pred[y == k] == k)), 1) for k in range(len(names))}
-        if srcs is not None and len(set(srcs)) > 1: meta["by_source"] = {str(q): round(100 * float(np.mean(pred[srcs == q] == y[srcs == q])), 1) for q in sorted(set(srcs))}
-    joblib.dump((candidates(bal)[best].fit(X, y), names, meta), MODEL); _m = None
+        meta["by_source"] = {str(q): round(100 * float(np.mean(pred[srcs == q] == y[srcs == q])), 1) for q in sorted(set(srcs))}
+    best_mdl = candidates(bal)[best].fit(X, y)
+    bnb_mdl = candidates(bal)["Bernoulli Naive Bayes"].fit(X, y)
+    joblib.dump((best_mdl, bnb_mdl, names, meta), MODEL); _m = None
     return meta["acc"]
 
 def ensure():
@@ -166,16 +165,29 @@ def ensure():
     if _m is None:
         try:
             _m = joblib.load(MODEL)
-            if len(_m) != 3 or _m[0].n_features_in_ != len(SYMPTOMS): raise ValueError("old model format")
+            if len(_m) != 4 or _m[0].n_features_in_ != len(SYMPTOMS): raise ValueError("old model format")
         except Exception: train(); _m = joblib.load(MODEL)
     return _m
 
-def info(): return ensure()[2]
+def info(): return ensure()[3]
 
 def predict(ids):
     if any(i not in IDX for i in ids): raise ValueError("Unknown symptom")
+    uniq = set(ids)
     x = np.zeros((1, len(SYMPTOMS)), int)
-    for i in set(ids): x[0, IDX[i]] = 1
-    mdl, names, _ = ensure(); p = mdl.predict_proba(x)[0]; order = np.argsort(p)[::-1][:3]
+    for i in uniq: x[0, IDX[i]] = 1
+    mdl, bnb, names, _ = ensure()
+    # Partial-observation Naive Bayes avoids penalizing multi-symptom diseases when only 2-5 symptoms are ticked.
+    w_abs = min(1.0, max(0.0, (len(uniq) - 2) / 4.0))
+    lp1 = bnb.feature_log_prob_
+    lp0 = np.log(np.clip(1.0 - np.exp(lp1), 1e-12, 1.0))
+    lp = bnb.class_log_prior_ + (x @ lp1.T)[0] + w_abs * ((1 - x) @ lp0.T)[0]
+    lp -= lp.max()
+    p_bnb = np.exp(lp); p_bnb /= p_bnb.sum()
+    if len(uniq) <= 4 or mdl is bnb:
+        raw_p = p_bnb
+    else:
+        raw_p = 0.5 * p_bnb + 0.5 * mdl.predict_proba(x)[0]
+    p = adjust(raw_p, names); order = np.argsort(p)[::-1][:3]
     dflt = ("See a vet", "", "", {}); INFO = {**D, **EXTRA}
     return [dict(name=names[k], prob=round(float(p[k]), 3), urgency=INFO.get(names[k], dflt)[0], flag=INFO.get(names[k], dflt)[1], note=INFO.get(names[k], dflt)[2]) for k in order if k == order[0] or p[k] >= 0.03]

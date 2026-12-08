@@ -1,9 +1,9 @@
 import ml
 ml.train(); i = ml.info()
-print("Mode: %s | trained on %d cases, %d diseases (%s)" % (ml.MODE, i["n"], i["diseases"], i["source"]))
+print("Trained on %d cases, %d diseases (%s)" % (i["n"], i["diseases"], i["source"]))
 print("Chosen model: %s" % i["algo"])
 print("Cross-validated top-1 accuracy %s%%. Always guessing the commonest disease would score %s%%." % (i["acc"], i.get("baseline")))
-if i["diseases"] > 3: print("Top-3 accuracy %s%%" % i["top3"])
+print("Top-3 accuracy %s%%" % i["top3"])
 if i.get("by_source"): print("Accuracy by data source:", i["by_source"])
 print("Recall per disease (share of its cases found, %):")
 for d, r in (i.get("recall") or {}).items(): print("  %-38s %5.1f" % (d, r))

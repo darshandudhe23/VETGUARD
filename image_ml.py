@@ -1,12 +1,12 @@
 """Image-based cattle disease screening (FMD, Lumpy Skin Disease, Healthy) + Non-Cattle OOD rejection.
 
-Uses 4-view test-time augmentation (TTA) on a dual-output ONNX model:
+Uses 4-view test-time augmentation (TTA) and temperature-scaled probabilities on a dual-output ONNX model:
 - Rejects random / non-cattle images via an explicit NOT_CATTLE class probability
   and L2-normalized embedding cosine similarity against cattle class centroids.
 - When cattle are detected and visual confidence is high, returns the specific
   identified condition name.
 - When cattle are detected but specific disease confidence is low/mixed, returns
-  broad fallback categories (Lumpy, Skin, Foot).
+  broad fallback categories (Skin or lumps, Foot).
 """
 import io
 import json
@@ -28,8 +28,8 @@ META_PATH = os.path.join(ROOT, "image_model_meta.json")
 
 Image.MAX_IMAGE_PIXELS = 40_000_000
 
-CONF_THRESHOLD = 0.60
-MARGIN_THRESHOLD = 0.15
+CONF_THRESHOLD = 0.65
+MARGIN_THRESHOLD = 0.20
 
 _sess = None
 _meta = None
@@ -55,6 +55,7 @@ def info():
     return {
         "available": True,
         "algo": meta["algo"],
+        "temperature": meta.get("temperature", 1.0),
         "tta_views": 4,
         "conf_threshold": CONF_THRESHOLD,
         "margin_threshold": MARGIN_THRESHOLD,
@@ -125,8 +126,9 @@ def preprocess_tta(raw_bytes, size=224, mean=(0.485, 0.456, 0.406), std=(0.229, 
     return np.stack(views, axis=0)
 
 
-def _softmax_batch(logits):
-    x = logits - np.max(logits, axis=1, keepdims=True)
+def _softmax_batch(logits, temp=1.0):
+    x = logits / max(0.1, float(temp))
+    x = x - np.max(x, axis=1, keepdims=True)
     ex = np.exp(x)
     return ex / np.sum(ex, axis=1, keepdims=True)
 
@@ -136,22 +138,31 @@ def _disease_meta():
 
 
 def _combine_with_symptoms(p_fmd, p_lsd, symptom_ids):
-    """Bayes-style visual likelihood update over VetGuard's active symptom model (60 diseases)."""
+    """Bayes-style visual likelihood update over VetGuard's 60-disease symptom model."""
     valid = [i for i in symptom_ids if i in ml.IDX]
-    if len(set(valid)) < 2:
+    uniq = set(valid)
+    if len(uniq) < 2:
         return None
     x = np.zeros((1, len(ml.SYMPTOMS)), int)
-    for i in set(valid):
+    for i in uniq:
         x[0, ml.IDX[i]] = 1
-    mdl, names, _ = ml.ensure()
-    p_sym = mdl.predict_proba(x)[0].copy()
+    mdl, bnb, names, _ = ml.ensure()
+    w_abs = min(1.0, max(0.0, (len(uniq) - 2) / 4.0))
+    lp1 = bnb.feature_log_prob_
+    lp0 = np.log(np.clip(1.0 - np.exp(lp1), 1e-12, 1.0))
+    lp = bnb.class_log_prior_ + (x @ lp1.T)[0] + w_abs * ((1 - x) @ lp0.T)[0]
+    lp -= lp.max()
+    p_bnb = np.exp(lp)
+    p_bnb /= p_bnb.sum()
+    raw_p = p_bnb if (len(uniq) <= 4 or mdl is bnb) else (0.5 * p_bnb + 0.5 * mdl.predict_proba(x)[0])
+    p_sym = ml.adjust(raw_p, names)
 
     mult = np.ones_like(p_sym)
     for idx, name in enumerate(names):
         if name == "Foot-and-mouth disease":
-            mult[idx] = max(0.05, p_fmd * 3.0)
+            mult[idx] = 0.5 + 2.5 * min(1.0, max(0.0, p_fmd))
         elif name == "Lumpy skin disease":
-            mult[idx] = max(0.05, p_lsd * 3.0)
+            mult[idx] = 0.5 + 2.5 * min(1.0, max(0.0, p_lsd))
 
     p_comb = p_sym * mult
     total = float(np.sum(p_comb))
@@ -174,40 +185,30 @@ def _combine_with_symptoms(p_fmd, p_lsd, symptom_ids):
     ]
 
 
-def _build_fallback_categories(p_fmd, p_lsd, p_hfmd, p_hlsd):
+def _build_fallback_categories(p_fmd, p_lsd):
     """Broad visual triage categories when a specific disease cannot be confirmed."""
     cats = [
         {
-            "id": "lumpy",
-            "name": "Lumpy",
+            "id": "skin",
+            "name": "Skin or lumps",
             "score": round(float(p_lsd), 3),
-            "summary": "Firm lumps, skin nodules, or swellings under the skin or jaw.",
+            "summary": "Firm lumps, skin nodules or swellings, crusts, circular patches, hair loss or itching.",
             "diseases": [
                 "Lumpy skin disease",
                 "Bovine papillomatosis (warts)",
                 "Actinomycosis (lumpy jaw)",
                 "Bovine leucosis",
-            ],
-            "symptoms": ["skin_nodules", "swollen_lymph", "tumours", "warts"],
-        },
-        {
-            "id": "skin",
-            "name": "Skin",
-            "score": round(float(p_lsd + p_hlsd), 3),
-            "summary": "General skin coat lesions, crusts, circular patches, hair loss, or itching.",
-            "diseases": [
                 "Ringworm",
                 "Dermatophilosis (rain scald)",
                 "Mange or skin infestation",
-                "Lumpy skin disease",
             ],
-            "symptoms": ["hair_loss", "itching", "ring_lesions", "skin_nodules"],
+            "symptoms": ["skin_nodules", "swollen_lymph", "tumours", "warts", "hair_loss", "itching", "ring_lesions"],
         },
         {
             "id": "foot",
             "name": "Foot",
-            "score": round(float(p_fmd + p_hfmd), 3),
-            "summary": "Hoof, interdigital, lower limb, or muzzle/oral sores and lameness.",
+            "score": round(float(p_fmd), 3),
+            "summary": "Hoof, interdigital, lower limb, teat, or muzzle/oral sores and lameness.",
             "diseases": [
                 "Foot-and-mouth disease",
                 "Foot rot or foot infection",
@@ -229,7 +230,8 @@ def predict_image(raw_bytes, symptoms=None):
         std=meta.get("std", [0.229, 0.224, 0.225]),
     )
     logits, emb = sess.run(["logits", "embedding"], {"image": inp})
-    probs = _softmax_batch(logits).mean(axis=0)
+    temp = float(meta.get("temperature", 1.0))
+    probs = _softmax_batch(logits, temp=temp).mean(axis=0)
     emb_mean = emb.mean(axis=0)
     emb_mean = emb_mean / (np.linalg.norm(emb_mean) + 1e-8)
 
@@ -250,7 +252,7 @@ def predict_image(raw_bytes, symptoms=None):
     is_cattle = bool(p_nc < nc_thresh and max_sim >= sim_thresh)
 
     if not is_cattle:
-        out = {
+        return {
             "is_cattle": False,
             "identified": False,
             "identified_name": None,
@@ -264,7 +266,6 @@ def predict_image(raw_bytes, symptoms=None):
             "model": f"{meta['algo']} (4-view TTA)",
             "dataset_doi": meta["dataset"]["doi"],
         }
-        return out
 
     denom = max(1e-6, 1.0 - p_nc)
     p_fmd = float(probs[classes.index("FMD")]) / denom
@@ -276,7 +277,7 @@ def predict_image(raw_bytes, symptoms=None):
     info_map = _disease_meta()
     fmd_info = info_map["Foot-and-mouth disease"]
     lsd_info = info_map["Lumpy skin disease"]
-    healthy_view = "Matched healthy muzzle/hoof reference view" if p_hfmd >= p_hlsd else "Matched healthy skin/coat reference view"
+    healthy_view = "Matched healthy muzzle/hoof/udder reference view" if p_hfmd >= p_hlsd else "Matched healthy skin/coat reference view"
 
     candidates = [
         dict(
@@ -285,7 +286,7 @@ def predict_image(raw_bytes, symptoms=None):
             urgency=fmd_info[0],
             flag=fmd_info[1],
             note=fmd_info[2],
-            detail="Visual signs consistent with FMD lesions on muzzle, mouth, or feet.",
+            detail="Visual signs consistent with FMD lesions on muzzle, mouth, feet, or teats (teat/udder sores can also occur in Mastitis — check milk and mouth).",
         ),
         dict(
             name="Lumpy skin disease",
@@ -318,7 +319,7 @@ def predict_image(raw_bytes, symptoms=None):
         "margin": margin,
         "cattle_similarity": round(max_sim, 3),
         "results": candidates,
-        "fallback_categories": [] if identified else _build_fallback_categories(p_fmd, p_lsd, p_hfmd, p_hlsd),
+        "fallback_categories": [] if identified else _build_fallback_categories(p_fmd, p_lsd),
         "raw_probs": raw,
         "model": f"{meta['algo']} (4-view TTA)",
         "dataset_doi": meta["dataset"]["doi"],

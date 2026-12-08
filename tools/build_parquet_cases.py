@@ -9,7 +9,7 @@ That makes the cases template-derived, like the Kaggle ones: cross-validated acc
 
 Every cow row is either added to a disease (INCLUDE) or left out with a reason (EXCLUDE). The script stops if a row is in neither."""
 import os, re, sys, numpy as np, pandas as pd
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); os.environ["VETGUARD_DATA"] = "extended"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ml
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "vet_symptom_table.csv")
