@@ -98,7 +98,110 @@ select:focus,input:focus{outline:none;border-color:var(--pr);box-shadow:0 0 0 3p
 footer{border-top:1px solid var(--bd);max-width:1120px;margin:0 auto}
 @media (prefers-reduced-motion:no-preference){section.on{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
 @media (max-width:760px){header{gap:.4rem}nav{width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:.2rem}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap}.hero{padding:1.6rem;border-radius:20px}}
-</style></head>
+</style><style>
+/* ---- Health check workspace ---- */
+:root{--warn:#a85d00;--warn2:#fdebd0;--soon:#8a6d00;--soon2:#fbf1cc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--warn:#f5b04a;--warn2:#3a2a10;--soon:#e6c75a;--soon2:#352e10}}
+:root[data-theme="dark"]{--warn:#f5b04a;--warn2:#3a2a10;--soon:#e6c75a;--soon2:#352e10}
+.mut{color:var(--mut)}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
+.hc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.hc-head h1{margin:0}.hc-head h1::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:var(--ac);margin-top:.5rem}
+.hc-head p{margin:.6rem 0 0;color:var(--mut);max-width:62ch}
+.hc-badges{display:flex;gap:.5rem;flex-wrap:wrap}
+.hc-badge{display:inline-flex;gap:.45rem;align-items:center;font-size:.8rem;font-weight:600;padding:.35rem .8rem;border-radius:99px;background:var(--pr2);color:var(--pr);border:1px solid color-mix(in srgb,var(--pr) 25%,transparent)}
+.hc-badge svg,.seg svg,.srch svg,.disc svg,.drop svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hc-badge svg{width:15px;height:15px}
+.hc-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:1.2rem;align-items:start}
+.hc-in{padding:1.3rem}
+.hc-result{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4.8rem);display:grid;gap:1rem;max-height:calc(100vh - 6rem);overflow:auto;scrollbar-width:thin}
+#hcr{padding:1.3rem;min-height:320px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;padding:.3rem;background:var(--pr2);border-radius:14px;margin:1rem 0 1.1rem}
+.seg button{border:0;background:transparent;font:600 .95rem 'Public Sans',sans-serif;padding:.65rem .8rem;border-radius:11px;color:var(--mut);cursor:pointer;display:flex;gap:.5rem;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.seg button svg{width:18px;height:18px}
+.seg button[aria-selected=true]{background:var(--card);color:var(--pr);box-shadow:var(--sh)}
+.seg .cnt{background:var(--pr);color:var(--card);border-radius:99px;font-size:.72rem;padding:.05rem .5rem;min-width:1.3rem;text-align:center}
+.seg .cnt[hidden]{display:none}
+.drop{display:grid;justify-items:center;text-align:center;gap:.35rem;padding:2.2rem 1rem;margin:0;border:2px dashed color-mix(in srgb,var(--pr) 45%,var(--bd));border-radius:18px;background:color-mix(in srgb,var(--pr2) 45%,transparent);cursor:pointer;transition:border-color .15s,background .15s,transform .15s;font-weight:400}
+.drop[hidden]{display:none}
+.drop svg{width:46px;height:46px;color:var(--pr);margin-bottom:.2rem}
+.drop b{font:700 1.05rem 'Bricolage Grotesque',sans-serif}.drop span{color:var(--mut);font-size:.88rem}
+.drop:hover,.drop.over{border-color:var(--pr);background:var(--pr2)}.drop.over{transform:scale(1.01)}
+.drop:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.pv{position:relative;border-radius:16px;overflow:hidden;background:#0a1415;border:1px solid var(--bd)}
+.pv img{display:block;width:100%;max-height:340px;object-fit:contain}
+.pv-tag{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.6);color:#fff;font-size:.75rem;padding:.2rem .6rem;border-radius:99px;backdrop-filter:blur(4px)}
+.pv.scan::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);box-shadow:0 0 22px 6px color-mix(in srgb,var(--ac) 70%,transparent);animation:scan 1.5s ease-in-out infinite}
+@keyframes scan{0%,100%{top:0}50%{top:calc(100% - 3px)}}
+.hc-cam{display:none}@media (pointer:coarse){.hc-cam{display:flex}}
+.chk{display:flex;gap:.55rem;align-items:center;font-weight:500;font-size:.92rem;margin:1rem 0 0;cursor:pointer}.chk input{width:auto;accent-color:var(--pr)}
+.tips{margin-top:1.1rem;padding:.9rem 1rem;border-radius:14px;background:var(--bg);font-size:.88rem}.tips ul,.tipl{margin:.4rem 0 0;padding-left:1.1rem;color:var(--mut)}.tips li,.tipl li{margin:.15rem 0}
+.srch{position:relative}.srch svg{position:absolute;left:.8rem;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--mut)}
+.srch input{padding-left:2.5rem!important}
+.sel{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem;min-height:2rem;align-items:center}
+.tag{border:1px solid color-mix(in srgb,var(--pr) 35%,transparent);background:var(--pr2);color:var(--pr);border-radius:99px;padding:.2rem .7rem;font:600 .82rem 'Public Sans',sans-serif;cursor:pointer}.tag:hover{background:var(--card)}
+.sec-t{font:700 .74rem 'Public Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:1.4rem 0 .4rem}
+h3.sec-t{margin:1.4rem 0 .4rem;font-family:'Public Sans',sans-serif}
+.sg{border:1px solid var(--bd);border-radius:14px;margin-top:.6rem;background:var(--card);overflow:hidden}
+.sg[hidden]{display:none}
+.sg summary{cursor:pointer;list-style:none;padding:.7rem .95rem;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.sg summary::-webkit-details-marker{display:none}
+.sg summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-left:.7rem;transition:transform .15s}
+.sg[open] summary::after{transform:rotate(-135deg)}
+.sg summary span:first-child{flex:1}
+.sg .n{font-size:.75rem;color:var(--mut);background:var(--bg);border-radius:99px;padding:.05rem .55rem}.sg .n.on{color:var(--card);background:var(--pr)}
+.sg[open] summary{border-bottom:1px solid var(--bd)}
+.sgc{display:flex;flex-wrap:wrap;gap:.45rem;padding:.8rem .9rem}
+#hcs .sym{display:inline-flex;align-items:center;margin:0;font-weight:500;font-size:.88rem;padding:.38rem .8rem;border-radius:99px;position:relative}
+#hcs .sym[hidden]{display:none}
+#hcs .sym:has(input:checked){background:var(--pr);border-color:var(--pr);color:var(--card)}
+#hcs .sym:has(input:checked)::before{content:"✓";margin-right:.35rem;font-weight:700}
+#hcs .sym:has(input:focus-visible){outline:2px solid var(--ac);outline-offset:2px}
+.hc-in .row .btn{flex:0 1 auto}
+.btn.sm{padding:.4rem .8rem;font-size:.85rem;margin-top:.6rem}
+/* result */
+.emp{text-align:center;padding:1.2rem .5rem}.emp-ic{width:60px;height:60px;border-radius:18px;background:var(--pr2);color:var(--pr);display:grid;place-items:center;margin:0 auto .8rem}
+.emp-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.emp h3{margin-bottom:.3rem}.emp p{max-width:44ch;margin:0 auto}
+.emp-st{list-style:none;counter-reset:e;padding:0;margin:1.4rem 0 0;display:grid;gap:.6rem;text-align:left}
+.emp-st li{counter-increment:e;display:grid;grid-template-columns:2rem 1fr;column-gap:.7rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--bd);border-radius:14px}
+.emp-st li::before{content:counter(e);grid-row:span 2;width:2rem;height:2rem;border-radius:50%;background:var(--pr);color:var(--card);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.emp-st span{color:var(--mut);font-size:.85rem}
+.sk-t{font-weight:600;color:var(--mut);margin-bottom:.9rem}
+.sk{height:16px;border-radius:8px;margin:.7rem 0;background:linear-gradient(90deg,var(--pr2),color-mix(in srgb,var(--pr2) 40%,var(--card)),var(--pr2));background-size:200% 100%;animation:sh 1.2s linear infinite}.sk.h{height:92px;border-radius:16px}.sk.s{width:60%}
+@keyframes sh{to{background-position:-200% 0}}
+.vd{border-radius:18px;padding:1.15rem;display:grid;grid-template-columns:auto 1fr;gap:1.1rem;align-items:center;border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.vd.emg{background:var(--bad2);color:var(--bad)}.vd.urg{background:var(--warn2);color:var(--warn)}.vd.soon{background:var(--soon2);color:var(--soon)}.vd.ok{background:var(--ok2);color:var(--ok)}.vd.neu{background:var(--bg);color:var(--tx)}
+.vd .kick{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.9}
+.vd h3{font-size:1.4rem;margin:.15rem 0 .2rem;color:var(--tx)}.vd p{color:var(--tx);opacity:.82;margin:0;font-size:.92rem}
+.vic{width:56px;height:56px;border-radius:16px;background:color-mix(in srgb,currentColor 14%,transparent);display:grid;place-items:center}.vic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ring{position:relative;width:84px;height:84px}.ring svg{transform:rotate(-90deg)}.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 1.15rem 'Bricolage Grotesque',sans-serif;color:var(--tx)}
+.flag{display:inline-block;margin-top:.5rem;font-size:.76rem;font-weight:700;padding:.15rem .6rem;border-radius:99px;background:var(--card);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.rk{display:grid;grid-template-columns:1.7rem 1fr;gap:.2rem .7rem;padding:.9rem 0;border-top:1px solid var(--bd)}
+.rk:first-of-type{border-top:0}
+.no{width:1.6rem;height:1.6rem;border-radius:50%;background:var(--bg);color:var(--mut);display:grid;place-items:center;font-size:.78rem;font-weight:700}
+.rk-h{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.rk-h b{flex:1 1 auto;min-width:0}.pc{font:700 1rem 'Bricolage Grotesque',sans-serif}
+.sv{font-size:.7rem;font-weight:700;padding:.1rem .55rem;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.sv.emg{background:var(--bad2);color:var(--bad)}.sv.urg{background:var(--warn2);color:var(--warn)}.sv.soon{background:var(--soon2);color:var(--soon)}.sv.ok{background:var(--ok2);color:var(--ok)}
+.bar{height:8px;border-radius:99px;background:var(--bg);margin:.45rem 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1);background:var(--pr)}
+.bar i.emg{background:var(--bad)}.bar i.urg{background:var(--warn)}.bar i.soon{background:var(--soon)}.bar i.ok{background:var(--ok)}
+.rk small{display:block}.flg{color:var(--bad);font-weight:600}
+.nt{margin:.4rem 0 0;font-size:.9rem;color:var(--mut)}
+.mo summary,.tech summary,.abt>summary{cursor:pointer;font-weight:600;font-size:.88rem;color:var(--pr);margin-top:.3rem}
+.cat{border:1px solid var(--bd);border-radius:14px;padding:.85rem 1rem;margin-top:.7rem}
+.tech{margin-top:1.2rem;border-top:1px solid var(--bd);padding-top:.7rem}
+.tech dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;font-size:.85rem;margin:.6rem 0 0}.tech dt{color:var(--mut)}.tech dd{margin:0;font-weight:600}
+.hc-act{margin-top:1.3rem}
+.disc{display:flex;gap:.6rem;font-size:.82rem;color:var(--mut);background:var(--bg);border-radius:12px;padding:.75rem .9rem;margin-top:1rem}.disc svg{width:18px;height:18px;flex:none;margin-top:.1rem}
+.abt{padding:1rem 1.2rem}.abt-b{margin-top:.8rem;display:grid;gap:.8rem;font-size:.88rem}.abt-b p{margin:.2rem 0 0;color:var(--mut)}
+#hcr{scroll-margin-top:7.5rem}.rk.dim{opacity:.62}.rk.dim .bar i{background:var(--mut)}
+@media (max-width:900px){.hc-grid{grid-template-columns:1fr}.hc-result{position:static;max-height:none;overflow:visible}}
+@media (max-width:520px){.vd{grid-template-columns:1fr;justify-items:start}.hc-in,#hcr{padding:1rem}}
+@media (prefers-reduced-motion:reduce){.pv.scan::after,.sk{animation:none}.bar i{transition:none}}
+@media print{header,nav,.hc-in,.hc-act,.abt{display:none!important}.hc-grid{display:block}.hc-result{position:static;max-height:none}}
+</style>
+</head>
 <body>
 <header><a class="logo" data-t="home"><i>V</i>VetGuard</a>
 <nav id="nav"><a data-t="home" class="on">Home</a><a data-t="dash">Dashboard</a><a data-t="hc">Health check</a><a data-t="an">Animals</a><a data-t="tx">Treatments</a><a data-t="rt">Residue tests</a><a data-t="vx">Vaccination</a><a data-t="au">Audit log</a><a data-t="gate">Market check</a><a href="/logout">Log out</a></nav></header>
@@ -107,7 +210,7 @@ footer{border-top:1px solid var(--bd);max-width:1120px;margin:0 auto}
 <div class="hero"><div>
 <h1>Know the animal. Track the dose. Protect the milk.</h1>
 <p>VetGuard predicts likely diseases from symptoms, records every antibiotic an animal receives, and tells farmers and dairies exactly when its milk and meat are safe to sell.</p>
-<div class="row"><a class="btn" data-t="hc">Try health check</a><a class="btn g" data-t="dash">Open dashboard</a></div><div class="chips"><span>Photo screening (FMD &amp; LSD)</span><span>Live withdrawal tracking</span><span>QR safe-to-sell certificates</span></div></div>
+<div class="row"><a class="btn" data-t="hc">Try health check</a><a class="btn g" data-t="dash">Open dashboard</a></div><div class="chips"><span>Photo screening (FMD, LSD &amp; Udder/Teat)</span><span>Live withdrawal tracking</span><span>Safe-to-sell certificates</span></div></div>
 <svg viewBox="0 0 300 300" aria-label="Stylised muzzle print"><g fill="none" stroke="#e8a317" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11">
 <ellipse cx="150" cy="150" rx="135" ry="110"/><ellipse cx="150" cy="150" rx="112" ry="90"/><ellipse cx="150" cy="150" rx="88" ry="70"/><ellipse cx="150" cy="150" rx="64" ry="50"/><ellipse cx="150" cy="150" rx="40" ry="30"/></g>
 <g fill="#3cc4c0"><circle cx="105" cy="145" r="6"/><circle cx="195" cy="145" r="6"/><circle cx="150" cy="190" r="5"/><circle cx="150" cy="105" r="5"/></g></svg></div>
@@ -126,19 +229,39 @@ footer{border-top:1px solid var(--bd);max-width:1120px;margin:0 auto}
 <div class="card"><h3>Milk status across herd</h3><canvas id="c2" height="200"></canvas></div></div>
 <div class="card wrap" style="margin-top:1rem"><h3>Animal registry</h3><p><a class="btn g" href="/export/treatments.csv">Download treatments (CSV)</a> <a class="btn g" href="/export/amu.csv">Download AMU report (CSV)</a></p><table><thead><tr><th>Tag</th><th>Name</th><th>Breed</th><th>Farm</th><th>Milk</th><th>Meat</th></tr></thead><tbody id="reg"></tbody></table></div></section>
 
-<section id="hc"><h1>Health check</h1>
-<div class="two"><div>
-<div class="card"><h3>Check by photo (FMD &amp; Lumpy Skin)</h3>
-<label for="hca">Animal (optional)</label><select id="hca"></select>
-<label for="hcimg">Upload or capture cattle photo (muzzle, mouth, hooves or skin)</label>
-<input type="file" id="hcimg" accept="image/*" capture="environment">
-<img id="prev" alt="Selected cattle photo preview">
-<label style="font-weight:400;display:flex;gap:.45rem;align-items:center;margin-top:.7rem"><input type="checkbox" id="hcwithsym" checked style="width:auto"> Combine with ticked symptoms below (when 2+ are selected)</label>
-<div class="row"><button class="btn" id="hcimggo" type="button">Analyse photo</button><button class="btn g" id="hcimgclr" type="button">Clear photo</button></div></div>
-<div class="card" style="margin-top:1rem"><h3 id="hcsymhdr">Check by symptoms</h3>
-<div id="hcs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.3rem .8rem;margin-top:.4rem"></div>
-<div class="row"><button class="btn" id="hcgo" type="button">Predict likely diseases</button><button class="btn g" id="hcsymclr" type="button">Clear symptoms</button></div></div></div>
-<div class="card" id="hcr"><h3>Result</h3><p>Upload a cattle photo or tick symptoms and run the check.</p></div></div></section>
+<section id="hc">
+<div class="hc-head"><div><h1>Health check</h1><p>Screen an animal from a photo, from symptoms, or both together. Results rank the likely conditions and say how urgently to act.</p></div>
+<div class="hc-badges"><span class="hc-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo AI: FMD, LSD, udder and teat</span><span class="hc-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Symptom engine: 60 diseases</span></div></div>
+<div class="hc-grid">
+<div class="card hc-in">
+<label for="hca" style="margin-top:0">Animal <span class="mut">(optional)</span></label><select id="hca"></select>
+<div class="seg" role="tablist" aria-label="Check method">
+<button type="button" role="tab" id="tab-photo" aria-selected="true" aria-controls="hcp-photo" data-hctab="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo<span class="cnt" id="hcpc" hidden>1</span></button>
+<button type="button" role="tab" id="tab-sym" aria-selected="false" aria-controls="hcp-sym" data-hctab="sym"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Symptoms<span class="cnt" id="hcsc" hidden>0</span></button></div>
+
+<div id="hcp-photo" role="tabpanel" aria-labelledby="tab-photo">
+<label class="drop" id="hcdrop" for="hcimg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg><b>Drop a photo here, or click to upload</b><span>Muzzle, mouth, hooves, skin, udder or teats. JPG or PNG, up to 20 MB.</span></label>
+<input class="vh" type="file" id="hcimg" accept="image/*">
+<input class="vh" type="file" id="hccam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<div id="hcpvw" hidden><div class="pv" id="hcpv"><img id="hcprev" alt="Selected cattle photo preview"><span class="pv-tag" id="hcpvn"></span></div>
+<div class="row" style="margin-top:.8rem"><button class="btn" id="hcimggo" type="button">Analyse again</button><button class="btn g" id="hcimgclr" type="button">Remove photo</button></div></div>
+<div class="row hc-cam"><button class="btn g" id="hccambtn" type="button">Take a photo with the camera</button></div>
+<label class="chk"><input type="checkbox" id="hcwithsym" checked><span id="hcwslab">Also use ticked symptoms (needs 2 or more)</span></label>
+<div class="tips"><b>For a reliable result</b><ul><li>Use daylight and a colour photo, not black and white.</li><li>Fill the frame with the affected area, 30 to 60 cm away.</li><li>Keep it sharp: steady hands, no zoom, no filters.</li><li>One animal and one area per photo.</li></ul></div>
+</div>
+
+<div id="hcp-sym" role="tabpanel" aria-labelledby="tab-sym" hidden>
+<div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input type="text" id="hcq" placeholder="Search signs, e.g. milk, fever, lump" aria-label="Search symptoms" autocomplete="off"></div>
+<div class="sel" id="hcsel" aria-live="polite"></div>
+<h3 id="hcsymhdr" class="sec-t" style="margin-top:1rem">Tick every sign you can see</h3>
+<div id="hcs"></div>
+<div class="row"><button class="btn" id="hcgo" type="button">Predict likely diseases</button><button class="btn g" id="hcsymclr" type="button">Clear symptoms</button></div>
+</div>
+</div>
+
+<div class="hc-result"><div class="card" id="hcr" aria-live="polite"></div>
+<details class="card abt" id="hcabout"></details></div>
+</div></section>
 
 <section id="an"><h1>Animals</h1>
 <div class="two"><div class="card"><h3>Add or edit an animal</h3>
@@ -256,44 +379,101 @@ const ap=s=>'<span class="p '+(s==='over'?'bad':s==='warn'?'n':'ok')+'">'+({over
 function renderAmu(){const L=AM.lim;$('#amul').textContent='Rolling '+L.window_days+' days. Per animal: up to '+L.animal_max_courses+' courses and '+L.animal_max_days+' treatment days, and '+L.restricted_max_courses+' course of a restricted drug. Per farm: '+L.farm_max_days_per_animal+' treatment days per animal. Demo thresholds: set them from your veterinary authority.';
 $('#amuf').innerHTML=AM.f.map(x=>'<tr><td>'+esc(x.farm)+'</td><td>'+x.animals+'</td><td>'+x.days+'</td><td>'+x.per.toFixed(1)+'</td><td>'+ap(x.status)+'</td></tr>').join('');
 $('#amua').innerHTML=A.filter(a=>AM.a[a.id]&&AM.a[a.id].status!=='ok').map(a=>{const x=AM.a[a.id];return '<tr><td>'+esc(a.nm)+'</td><td>'+x.courses+'</td><td>'+x.days+'</td><td>'+ap(x.status)+'</td><td>'+esc(x.reasons.join('; '))+'</td></tr>'}).join('')||'<tr><td colspan="5">All animals are within limits.</td></tr>'}
-function renderHC(){const s=$('#hca'),v=s.value;s.innerHTML='<option value="">General (no animal)</option>'+A.map(a=>'<option value="'+a.id+'">'+esc(a.nm)+' ('+a.id+')</option>').join('');s.value=v;
-if(!$('#hcs').innerHTML)$('#hcs').innerHTML=SY.map(x=>'<label style="font-weight:400;margin:.1rem 0"><input type="checkbox" value="'+x[0]+'"> '+esc(x[1])+'</label>').join('')}
-function renderDiseaseBars(items){return items.map(x=>'<div style="margin-top:1rem"><b>'+esc(x.name)+'</b> <span class="p '+(x.urgency==='Emergency'?'bad':x.urgency==='Routine'?'ok':'n')+'">'+esc(x.urgency)+'</span><div style="height:8px;border-radius:99px;background:var(--pr2);margin:.4rem 0"><div style="height:8px;border-radius:99px;background:'+(x.urgency==='Routine'?'var(--ok)':'var(--pr)')+';width:'+Math.round(x.prob*100)+'%"></div></div><small>'+Math.round(x.prob*100)+'% likely'+(x.flag?' ('+esc(x.flag)+')':'')+(x.detail?' · '+esc(x.detail):'')+'</small>'+(x.profile_only?'<small class=\"note\" style=\"display:block\">Based on expert profile only (no real case data), so treat as a weaker guide.</small>':'')+'<p style="margin:.2rem 0 0">'+esc(x.note)+'</p></div>').join('')}
-function renderFallbackCats(cats){return '<div style="margin-top:1rem">'+cats.map(c=>'<div class="card" style="margin-top:.75rem;padding:.85rem 1rem"><div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap"><b>Category: '+esc(c.name)+'</b><span class="p n">'+Math.round(c.score*100)+'% visual signal</span></div><div style="height:8px;border-radius:99px;background:var(--pr2);margin:.45rem 0"><div style="height:8px;border-radius:99px;background:var(--ac);width:'+Math.max(4,Math.round(c.score*100))+'%"></div></div><p style="margin:.25rem 0">'+esc(c.summary)+'</p><small style="color:var(--mut)">Possible conditions: '+esc(c.diseases.join(', '))+'</small><div style="margin-top:.55rem"><button class="btn g" type="button" data-catsyms="'+esc(c.symptoms.join(','))+'">Select '+esc(c.name)+' symptoms</button></div></div>').join('')+'</div>'}
-async function runImagePrediction(){const f=$('#hcimg').files[0];if(!f){$('#hcr').innerHTML='<h3>Result</h3><p class="note">Choose or capture a cattle photo first.</p>';return}
-const btn=$('#hcimggo');btn.disabled=true;btn.textContent='Analysing…';
-try{const fd=new FormData();fd.append('image',f);
-const ids=[...document.querySelectorAll('#hcs input:checked')].map(x=>x.value);
-if($('#hcwithsym').checked&&ids.length>=2)fd.append('symptoms',JSON.stringify(ids));
+const HCG=[['General',['fever','chills','sweating','off_feed','depression','weakness','weight_loss','dehydration','recumbent','sudden_death']],
+['Udder and milk',['udder_swelling','abnormal_milk','milk_drop','recent_calving']],
+['Mouth, feet and legs',['mouth_blisters','drooling','lameness','hoof_lesions','foot_swelling','limb_swelling','joint_swelling','stiff_muscles','muscle_swelling','difficulty_swallowing','tongue_swelling','jaw_swelling','face_swelling']],
+['Skin and coat',['skin_nodules','swollen_lymph','warts','tumours','hair_loss','itching','ring_lesions','tick_infestation','crepitus']],
+['Breathing',['cough','nasal_discharge','breathing_difficulty','throat_swelling','chest_discomfort']],
+['Digestion and urine',['bloated_abdomen','abdominal_pain','diarrhoea','bloody_diarrhoea','sweet_breath','red_urine','urination_difficulty','pale_membranes','bleeding_orifices']],
+['Reproduction',['abortion','foul_discharge','prolapse','straining','infertility']],
+['Eyes and nerves',['eye_discharge','cloudy_eye','nervous_signs']]];
+const HC={file:null,url:null,last:'',busy:false};
+const SEVM=u=>u==='Emergency'?['emg','Emergency']:u==='See a vet today'?['urg','Vet today']:u==='Routine'?['ok','Routine']:['soon','Vet soon'];
+const ACT={emg:'Isolate the animal and call a veterinarian or veterinary officer now.',urg:'Arrange a veterinary visit today and keep the animal apart from the herd.',soon:'Book a veterinary check soon. Track temperature, appetite and milk yield meanwhile.',ok:'No lesion pattern seen. Photos cannot show fever or internal disease, so keep monitoring.'};
+const IC={warn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.01"/></svg>',
+search:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4M11 8.5v3M11 13.5v.01"/></svg>',
+list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>'};
+const TIPS='<ul class="tipl"><li>Use daylight and a colour photo.</li><li>Fill the frame with the affected area.</li><li>Keep it sharp and unfiltered.</li><li>One animal and one area per photo.</li></ul>';
+function emptyHtml(){return '<div class="emp"><div class="emp-ic">'+IC.list+'</div><h3>Results appear here</h3><p>Upload a photo or tick symptoms. You can use both: the photo evidence re-weights the symptom ranking.</p><ol class="emp-st"><li><b>Add evidence</b><span>Photo, symptoms or both</span></li><li><b>Review the ranking</b><span>Likelihood and urgency per condition</span></li><li><b>Act</b><span>Isolate, call the vet, log treatment</span></li></ol></div>'}
+function skelHtml(msg){return '<div class="sk-t">'+esc(msg)+'</div><div class="sk h"></div><div class="sk"></div><div class="sk s"></div><div class="sk"></div>'}
+function setTab(t){document.querySelectorAll('[data-hctab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.hctab===t)));$('#hcp-photo').hidden=t!=='photo';$('#hcp-sym').hidden=t!=='sym'}
+function selIds(){return [...document.querySelectorAll('#hcs input:checked')].map(x=>x.value)}
+function buildSyms(){const lab=Object.fromEntries(SY),used=new Set(),gs=HCG.map(g=>[g[0],g[1].filter(i=>lab[i])]);gs.forEach(g=>g[1].forEach(i=>used.add(i)));
+const rest=SY.map(x=>x[0]).filter(i=>!used.has(i));if(rest.length)gs.push(['Other',rest]);
+$('#hcs').innerHTML=gs.filter(g=>g[1].length).map((g,n)=>'<details class="sg"'+(n<2?' open':'')+'><summary><span>'+esc(g[0])+'</span><span class="n" data-gn>0</span></summary><div class="sgc">'+g[1].map(i=>'<label class="sym"><input class="vh" type="checkbox" value="'+esc(i)+'"><span>'+esc(lab[i])+'</span></label>').join('')+'</div></details>').join('')}
+function syncSel(){const ids=selIds(),lab=Object.fromEntries(SY);
+$('#hcsel').innerHTML=ids.length?ids.map(i=>'<button type="button" class="tag" data-unsel="'+esc(i)+'" aria-label="Remove '+esc(lab[i])+'">'+esc(lab[i])+' <span aria-hidden="true">&times;</span></button>').join(''):'<span class="mut">No symptoms selected yet.</span>';
+document.querySelectorAll('#hcs details').forEach(d=>{const n=d.querySelectorAll('input:checked').length,b=d.querySelector('[data-gn]');b.textContent=n;b.classList.toggle('on',n>0)});
+const c=$('#hcsc');c.hidden=!ids.length;c.textContent=ids.length;
+$('#hcgo').textContent=ids.length?'Predict likely diseases ('+ids.length+')':'Predict likely diseases';
+$('#hcwslab').textContent=ids.length>=2?'Also use the '+ids.length+' ticked symptoms':'Also use ticked symptoms (needs 2 or more)'}
+function aboutHtml(){const m=MI||{},i=IMI||{},tm=i.test_metrics||{},pc=tm.clinical_per_class||{},ud=pc['Mastitis / Udder or teat']||{},bs=m.by_source||{};
+return '<summary>About these models and their limits</summary><div class="abt-b"><div><b>Symptom model</b><p>'+esc(m.diseases||'')+' diseases from '+SY.length+' signs. Cross-validated top-1 '+esc(m.acc)+'%, top-3 '+esc(m.top3)+'%. On real lab-confirmed cases only it is far weaker ('+esc(bs.ideal)+'%), so treat the ranking as a pointer, not a result.</p></div><div><b>Photo model</b><p>'+esc(i.algo||'')+', held-out accuracy '+esc(tm.clinical_acc)+'% across FMD, LSD, udder/teat, healthy and non-cattle photos. Udder/teat F1 '+esc(ud.f1)+'%. One class covers mastitis and teat lesions, so it cannot name the exact udder disease, and about 1 in 8 udder photos with disease can be read as healthy.</p></div><p class="mut">Decision support only, not a diagnosis. A veterinarian decides treatment.</p></div>'}
+function renderHC(){const s=$('#hca'),v=s.value;s.innerHTML='<option value="">General (no animal)</option>'+A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nm)+' ('+esc(a.id)+')</option>').join('');s.value=v;
+if(!$('#hcs').innerHTML){buildSyms();syncSel()}
+if(!$('#hcr').innerHTML)$('#hcr').innerHTML=emptyHtml();
+$('#hcabout').innerHTML=aboutHtml()}
+const PCT=x=>Math.min(99,Math.round(x*100));
+function ring(p){const c=2*Math.PI*34;return '<div class="ring"><svg viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="7"/><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(c*p).toFixed(1)+' '+c.toFixed(1)+'"/></svg><b>'+PCT(p)+'%</b></div>'}
+function verdict(o){return '<div class="vd '+o.k+'" role="status">'+(o.p!=null?ring(o.p):'<div class="vic">'+(o.icon||IC.warn)+'</div>')+'<div><div class="kick">'+esc(o.kick)+'</div><h3>'+esc(o.title)+'</h3><p>'+esc(o.sub)+'</p>'+(o.flag?'<span class="flag">'+esc(o.flag)+'</span>':'')+'</div></div>'}
+function rank(items){return items.map((x,i)=>{const sv=SEVM(x.urgency),p=PCT(x.prob);
+const note=x.note?(i===0?'<p class="nt">'+esc(x.note)+'</p>':'<details class="mo"><summary>What to do</summary><p class="nt">'+esc(x.note)+'</p></details>'):'';
+const low=x.prob<0.05;
+return '<div class="rk'+(low?' dim':'')+'"><span class="no">'+(i+1)+'</span><div class="rk-m"><div class="rk-h"><b>'+esc(x.name)+'</b>'+(low?'':'<span class="sv '+sv[0]+'">'+sv[1]+'</span>')+'<span class="pc">'+p+'%</span></div><div class="bar"><i class="'+(low?'':sv[0])+'" data-w="'+Math.max(p,low?1:p)+'"></i></div>'+(x.detail?'<small class="mut">'+esc(x.detail)+'</small>':'')+(x.flag&&!low?'<small class="flg">'+esc(x.flag)+'</small>':'')+(x.profile_only?'<small class="mut">Expert profile only, no real case data: a weaker guide.</small>':'')+note+'</div></div>'}).join('')}
+function cats(cs){return cs.map(c=>'<div class="cat"><div class="rk-h"><b>'+esc(c.name)+'</b><span class="pc">'+Math.round(c.score*100)+'%</span></div><div class="bar"><i class="soon" data-w="'+Math.max(4,Math.round(c.score*100))+'"></i></div><p class="mut" style="margin:.4rem 0 0">'+esc(c.summary)+'</p><small class="mut">Possible: '+esc(c.diseases.join(', '))+'</small><div><button class="btn g sm" type="button" data-catsyms="'+esc(c.symptoms.join(','))+'">Add these symptoms</button></div></div>').join('')}
+function actions(){return '<div class="row hc-act"><button class="btn" data-t="tx" type="button">Log a treatment</button><button class="btn g" data-hccopy type="button">Copy summary</button><button class="btn g" data-hcnew type="button">New check</button></div><div class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><span>Decision support, not a diagnosis. If a vet prescribes antibiotics, log them so milk and meat withdrawal times are tracked.</span></div>'}
+function paint(html,summary){HC.last=summary||'';$('#hcr').innerHTML=html;requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#hcr .bar i[data-w]').forEach(b=>b.style.width=b.dataset.w+'%')));if(innerWidth<900)$('#hcr').scrollIntoView({behavior:'smooth',block:'start'})}
+function ctx(){const a=$('#hca').value?an($('#hca').value):null;return a?'Animal: '+a.nm+' ('+a.id+')\n':''}
+function sumLines(items){return items.map((x,i)=>(i+1)+'. '+x.name+' - '+PCT(x.prob)+'% ('+x.urgency+')').join('\n')}
+function setFile(f){if(!f)return;if(!/^image\//.test(f.type||'')){paint(verdict({k:'neu',title:'That is not an image',kick:'Photo check',sub:'Choose a JPG or PNG photo of the animal.'}));return}
+if(f.size>20*1048576){paint(verdict({k:'neu',title:'Photo is too large',kick:'Photo check',sub:'Choose an image under 20 MB.'}));return}
+if(HC.url)URL.revokeObjectURL(HC.url);HC.file=f;HC.url=URL.createObjectURL(f);$('#hcprev').src=HC.url;$('#hcpvn').textContent=f.name.slice(0,40);$('#hcpvw').hidden=false;$('#hcdrop').hidden=true;$('#hcpc').hidden=false;runImagePrediction()}
+function clearPhoto(){if(HC.url)URL.revokeObjectURL(HC.url);HC.file=HC.url=null;$('#hcimg').value=$('#hccam').value='';$('#hcprev').removeAttribute('src');$('#hcpvw').hidden=true;$('#hcdrop').hidden=false;$('#hcpc').hidden=true}
+function newCheck(){clearPhoto();document.querySelectorAll('#hcs input:checked').forEach(x=>x.checked=false);syncSel();HC.last='';$('#hcr').innerHTML=emptyHtml();scrollTo(0,0)}
+async function runImagePrediction(){if(!HC.file){setTab('photo');paint(verdict({k:'neu',title:'Choose a photo first',kick:'Photo check',sub:'Upload or capture a photo of the animal, then analyse it.'}));return}
+if(HC.busy)return;HC.busy=true;const btn=$('#hcimggo');btn.disabled=true;btn.textContent='Analysing…';$('#hcpv').classList.add('scan');$('#hcr').innerHTML=skelHtml('Analysing photo');
+try{const fd=new FormData();fd.append('image',HC.file);const ids=selIds(),useSym=$('#hcwithsym').checked&&ids.length>=2;if(useSym)fd.append('symptoms',JSON.stringify(ids));
 const r=await fetch('/api/predict_image',{method:'POST',body:fd}),j=await r.json();
-if(!r.ok){$('#hcr').innerHTML='<h3>Result</h3><p class="note">'+esc(j.error||'Could not analyse photo')+'</p>';return}
+if(!r.ok){paint(verdict({k:'neu',title:'Could not analyse the photo',kick:'Photo check',sub:j.error||'Try another image.'}));return}
 if($('#hca').value)$('#ta').value=$('#hca').value;
-if(j.is_cattle===false){
-$('#hcr').innerHTML='<h3>Result</h3><div class="banner bad">No cattle detected<small>'+esc(j.message||'Please upload a clear cattle photo (muzzle, mouth, hooves, or skin).')+'</small></div>';
-return}
-const top=j.results[0];
-let html='';
-if(j.identified){
-const cls=top.urgency==='Routine'?'ok':'bad';
-const sub=top.urgency==='Emergency'?'Urgent visual signs — isolate the animal and call a veterinarian or veterinary officer now.':top.name.startsWith('Lumpy skin')?'Nodular skin lesions suspected — isolate the animal, control biting flies and call a vet today.':'Photo matches healthy control reference ('+Math.round(j.confidence*100)+'% confidence). Watch for non-visual signs.';
-html='<h3>Identified condition</h3><div class="banner '+cls+'">'+esc(j.identified_name)+' <span style="font-size:.95rem;font-weight:600">('+Math.round(j.confidence*100)+'% confidence)</span><small>'+esc(sub)+'</small></div>'+renderDiseaseBars(j.results);
-}else{
-html='<h3>Likely categories</h3>'+(j.message?'<div class="banner">Not conclusive<small>'+esc(j.message)+'</small></div>':'')+renderFallbackCats(j.fallback_categories);
-}
-if(j.combined&&j.combined.length){html+='<hr style="border:0;border-top:1px solid var(--bd);margin:1.2rem 0"><h3>Combined photo + symptom assessment</h3>'+renderDiseaseBars(j.combined)}
-html+='<div class="row"><button class="btn" data-t="tx">Log a treatment</button></div><p class="note">If a vet prescribes antibiotics, log them so milk and meat withdrawal times are tracked.</p>';
-$('#hcr').innerHTML=html}finally{btn.disabled=false;btn.textContent='Analyse photo'}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-catsyms]');if(!b)return;const syms=new Set(b.dataset.catsyms.split(','));document.querySelectorAll('#hcs input').forEach(x=>{if(syms.has(x.value))x.checked=true});$('#hcsymhdr').scrollIntoView({behavior:'smooth',block:'center'})});
-$('#hcimg').onchange=()=>{const f=$('#hcimg').files[0],p=$('#prev');if(!f){p.style.display='none';p.removeAttribute('src');return}const r=new FileReader();r.onload=e=>{p.src=e.target.result;p.style.display='block'};r.readAsDataURL(f);runImagePrediction()};
-$('#hcimgclr').onclick=()=>{$('#hcimg').value='';$('#prev').style.display='none';$('#prev').removeAttribute('src');$('#hcr').innerHTML='<h3>Result</h3><p>Upload a cattle photo or tick symptoms and run the check.</p>'};
-$('#hcsymclr').onclick=()=>{document.querySelectorAll('#hcs input:checked').forEach(x=>x.checked=false)};
-$('#hcimggo').onclick=runImagePrediction;
-$('#hcgo').onclick=async()=>{const ids=[...document.querySelectorAll('#hcs input:checked')].map(x=>x.value);
-if(ids.length<2){$('#hcr').innerHTML='<h3>Result</h3><p class="note">Tick at least two symptoms for a more reliable result.</p>';return}
-const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symptoms:ids})}),j=await r.json();
-if(!r.ok){$('#hcr').innerHTML='<p class="note">'+esc(j.error||'Error')+'</p>';return}
-if($('#hca').value)$('#ta').value=$('#hca').value;const top=j.results[0];
-$('#hcr').innerHTML='<h3>Most likely conditions</h3>'+(top.urgency==='Emergency'&&top.prob>=0.5?'<div class="banner bad">Emergency signs<small>Call a veterinarian now.</small></div>':'')+(ids.length<3?'<p class="note">Only 2 symptoms ticked. Add 1–2 more signs if present for sharper ranking.</p>':'')+(top.prob<0.4?'<p class="note">Low confidence. Add more symptoms or see a vet.</p>':'')+renderDiseaseBars(j.results)+'<div class="row"><button class="btn" data-t="tx">Log a treatment</button></div><p class="note">If a vet prescribes antibiotics, log them so milk and meat withdrawal times are tracked.</p>'};
+if(j.is_cattle===false){const gs=j.reason==='grayscale';paint(verdict({k:'neu',icon:IC.search,kick:gs?'Photo quality':'Photo check',title:gs?'Colour photo needed':'No cattle detected',sub:j.message||'Upload a clear photo of the animal.'})+'<div class="sec-t">For a reliable result</div>'+TIPS,'VetGuard photo check\n'+ctx()+(gs?'Colour photo needed.':'No cattle detected.'));return}
+const top=j.results[0],sv=SEVM(top.urgency);let h,sum='VetGuard photo check\n'+ctx();
+if(j.identified){const udder=top.name.startsWith('Mastitis'),sub=top.urgency==='Emergency'?ACT.emg:top.name.startsWith('Lumpy skin')?'Nodular skin lesions suspected. Isolate the animal, control biting flies and call a vet today.':top.urgency==='Routine'?'Photo matches the healthy reference. '+ACT.ok:udder?'Udder inflammation or teat lesion suspected. Check milk for clots, milk affected animals last and consult a veterinarian.':ACT[sv[0]];
+h=verdict({k:sv[0],p:j.confidence,kick:'Photo screening · '+sv[1],title:top.name,sub,flag:top.flag})+'<div class="sec-t">All photo readings</div>'+rank(j.results);sum+='Result: '+top.name+' ('+Math.round(j.confidence*100)+'% confidence)\n'+sumLines(j.results)}
+else{h=verdict({k:'neu',icon:IC.search,kick:'Photo screening',title:'Not conclusive',sub:j.message||''})+'<div class="sec-t">Areas to check</div>'+cats(j.fallback_categories||[])+'<div class="sec-t">Closest matches, low confidence</div>'+rank(j.results);sum+='Result: not conclusive\n'+sumLines(j.results)}
+if(j.combined&&j.combined.length){h+='<div class="sec-t">Photo + symptoms combined</div><p class="mut" style="margin:0 0 .4rem">The photo re-weights the symptom ranking for foot-and-mouth disease, lumpy skin disease and mastitis.</p>'+rank(j.combined);sum+='\nCombined with '+ids.length+' symptoms:\n'+sumLines(j.combined)}
+else if($('#hcwithsym').checked&&ids.length<2)h+='<p class="note">Tick 2 or more symptoms in the Symptoms tab to combine them with this photo.</p>';
+h+='<details class="tech"><summary>Analysis details</summary><dl><dt>Model</dt><dd>'+esc(j.model)+'</dd><dt>Top confidence</dt><dd>'+Math.round(j.confidence*100)+'%</dd><dt>Margin over next</dt><dd>'+Math.round(j.margin*100)+' points</dd><dt>Cattle similarity</dt><dd>'+esc(j.cattle_similarity)+'</dd></dl></details>'+actions();
+paint(h,sum)}
+catch(e){paint(verdict({k:'neu',title:'Connection problem',kick:'Photo check',sub:'The photo could not be sent. Check your connection and try again.'}))}
+finally{HC.busy=false;btn.disabled=false;btn.textContent='Analyse again';$('#hcpv').classList.remove('scan')}}
+async function runSymptoms(){const ids=selIds();
+if(ids.length<2){paint(verdict({k:'neu',icon:IC.list,kick:'Symptom check',title:'Tick at least two signs',sub:'Two or more signs give a more reliable ranking.'}));return}
+const b=$('#hcgo');b.disabled=true;$('#hcr').innerHTML=skelHtml('Ranking likely diseases');
+try{const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symptoms:ids})}),j=await r.json();
+if(!r.ok){paint(verdict({k:'neu',title:'Could not run the check',kick:'Symptom check',sub:j.error||'Error'}));return}
+if($('#hca').value)$('#ta').value=$('#hca').value;
+const top=j.results[0],sv=SEVM(top.urgency),low=top.prob<0.4;
+let h=verdict({k:low?'neu':sv[0],p:top.prob,kick:'Symptom check · '+(low?'Low confidence':sv[1]),title:top.name,sub:low?'No clear leader. Add more signs if present, or see a vet.':ACT[sv[0]],flag:top.flag});
+if(ids.length<3)h+='<p class="note">Only 2 signs ticked. Add 1 or 2 more if present for a sharper ranking.</p>';
+h+='<div class="sec-t">Most likely conditions</div>'+rank(j.results)+actions();paint(h,'VetGuard symptom check\n'+ctx()+'Signs: '+ids.length+'\n'+sumLines(j.results))}
+catch(e){paint(verdict({k:'neu',title:'Connection problem',kick:'Symptom check',sub:'Could not reach the server. Try again.'}))}
+finally{b.disabled=false}}
+document.addEventListener('click',e=>{let b;
+if(b=e.target.closest('[data-hctab]'))setTab(b.dataset.hctab);
+else if(b=e.target.closest('[data-unsel]')){const i=document.querySelector('#hcs input[value="'+CSS.escape(b.dataset.unsel)+'"]');if(i){i.checked=false;syncSel()}}
+else if(b=e.target.closest('[data-catsyms]')){const s=new Set(b.dataset.catsyms.split(','));document.querySelectorAll('#hcs input').forEach(x=>{if(s.has(x.value))x.checked=true});syncSel();setTab('sym');$('#hcsymhdr').scrollIntoView({behavior:'smooth',block:'center'})}
+else if(b=e.target.closest('[data-hcnew]'))newCheck();
+else if(b=e.target.closest('[data-hccopy]')){const t=HC.last+'\n\nDecision support only, not a diagnosis.';const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy summary',1600)};(navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>{}):Promise.resolve())}});
+$('#hcs').addEventListener('change',syncSel);
+$('#hcq').oninput=()=>{const q=$('#hcq').value.trim().toLowerCase();document.querySelectorAll('#hcs details').forEach(d=>{let n=0;d.querySelectorAll('.sym').forEach(l=>{const m=!q||l.textContent.toLowerCase().includes(q);l.hidden=!m;if(m)n++});d.hidden=n===0;if(q&&n)d.open=true})};
+$('#hcimg').onchange=()=>setFile($('#hcimg').files[0]);$('#hccam').onchange=()=>setFile($('#hccam').files[0]);
+$('#hccambtn').onclick=()=>$('#hccam').click();
+const dz=$('#hcdrop');['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('over')}));['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
+$('#hcimgclr').onclick=()=>{clearPhoto();$('#hcr').innerHTML=emptyHtml()};
+$('#hcsymclr').onclick=()=>{document.querySelectorAll('#hcs input:checked').forEach(x=>x.checked=false);syncSel()};
+$('#hcimggo').onclick=runImagePrediction;$('#hcgo').onclick=runSymptoms;
 function renderAn(){$('#anb').innerHTML=A.map(a=>'<tr><td>'+esc(a.id)+'</td><td>'+esc(a.nm)+'</td><td>'+esc(a.br)+'</td><td>'+esc(a.f)+'</td><td>'+esc(a.tag||'')+'</td><td><button class="btn g" data-edit="'+esc(a.id)+'">Edit</button></td></tr>').join('')}
 function resetA(){$('#aform').reset();$('#ai').disabled=false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const a=an(b.dataset.edit);$('#ai').value=a.id;$('#ai').disabled=true;$('#aname').value=a.nm;$('#abreed').value=a.br;$('#afarm').value=a.f;$('#atag').value=a.tag||'';$('#amsg').textContent='Editing '+a.nm;scrollTo(0,0)});

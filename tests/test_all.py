@@ -118,20 +118,20 @@ def test_every_symptom_has_label_and_profile_symptoms_valid():
         for s in v[3]: assert s in ml.IDX, (nm, s)
 
 def test_every_model_disease_has_info():
-    names = ml.ensure()[2]
+    names = ml.ensure()[1]
     info = {**ml.D, **ml.EXTRA}
     missing = [n for n in names if n not in info]
     assert not missing, missing
 
 def test_every_D_disease_in_model():
-    names = set(ml.ensure()[2])
+    names = set(ml.ensure()[1])
     assert not [n for n in ml.D if n not in names]
 
 def test_symptom_ids_unique():
     ids = [s for s, _ in ml.SYMPTOMS]; assert len(ids) == len(set(ids))
 
 def test_region_prior_names_exist():
-    names = set(ml.ensure()[2])
+    names = set(ml.ensure()[1])
     assert all(k in names for k in ml.REGION_PRIOR)
 
 def test_model_features_match():
@@ -296,6 +296,8 @@ def test_certificate_flow(client):
     pub = client.application.test_client()
     v = pub.get("/verify/" + code); assert v.status_code == 200 and b"VALID" in v.data and b"NOT VALID" not in v.data
     assert b"Secretname" not in v.data and b"SecretFarm" not in v.data
+    assert b"Prototype for demonstration" not in v.data and b"Withdrawal values are illustrative" not in v.data
+    assert b"<svg" not in v.data and b"Scan to check" not in v.data
     # new positive test invalidates
     client.j("post", "/api/tests", dict(a="CLEAN-C", p="milk", res="pos", by="L", kit="K"))
     v = pub.get("/verify/" + code); assert b"NOT VALID" in v.data
@@ -440,4 +442,55 @@ def test_scabbed_teat_photo_is_not_called_healthy():
     p = "/mnt/user-data/uploads/disease.webp"
     if not os.path.exists(p): pytest.skip("sample teat photo not available")
     r = image_ml.predict_image(open(p, "rb").read())
-    assert r["identified"] is False and r["message"] and any(c["id"] == "udder" for c in r["fallback_categories"])
+    assert not (r["identified"] and str(r.get("identified_name", "")).startswith("Healthy"))
+
+def test_image_model_supports_udder_teat_class():
+    i = image_ml.info()
+    assert "UDDER_TEAT" in i["classes"] and "HEALTHY UDDER" in i["classes"]
+    comb = image_ml._combine_with_symptoms(0.02, 0.02, ["udder_swelling", "abnormal_milk"], p_udder=0.92)
+    assert comb and comb[0]["name"] == "Mastitis"
+
+
+# ---------------- one symptom model + one image model ----------------
+def test_exactly_two_model_files():
+    import os, glob
+    found = sorted(os.path.basename(p) for p in glob.glob(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "*.*")) if p.endswith((".npz", ".joblib", ".onnx", ".pt", ".pkl")))
+    assert found == ["image_model.onnx", "model.npz"], found
+
+def test_symptom_model_is_numpy_only_and_probabilities_normalised():
+    import numpy as np
+    mdl, names, meta = ml.ensure()
+    assert isinstance(mdl, ml.SymptomModel) and len(names) == meta["diseases"]
+    for n in (2, 4, 5, 12):
+        p, nm = ml.score([s for s, _ in ml.SYMPTOMS][:n])
+        assert p.shape == (len(names),) and abs(float(p.sum()) - 1) < 1e-9 and (p >= 0).all()
+
+def test_symptom_model_save_load_roundtrip(tmp_path):
+    import numpy as np
+    mdl, names, meta = ml.ensure()
+    f = str(tmp_path / "m.npz"); mdl.save(f, names, meta)
+    m2, n2, meta2 = ml.SymptomModel.load(f)
+    x = np.zeros(len(ml.SYMPTOMS)); x[[0, 4, 9, 11, 13, 20]] = 1
+    assert n2 == names and meta2 == meta and np.allclose(m2.proba(x), mdl.proba(x))
+
+def test_image_plus_symptoms_uses_the_same_scoring_as_symptoms_alone():
+    # a photo that says nothing about FMD/LSD/mastitis must not change the ranking of other diseases
+    r = image_ml._combine_with_symptoms(0.0, 0.0, ["fever", "cough", "nasal_discharge"], p_udder=0.0)
+    assert r and r[0]["name"] == ml.predict(["fever", "cough", "nasal_discharge"])[0]["name"]
+
+def test_mastitis_photo_evidence_raises_mastitis_with_udder_symptoms():
+    base = {x["name"]: x["prob"] for x in ml.predict(["udder_swelling", "fever"])}
+    boosted = {x["name"]: x["prob"] for x in image_ml._combine_with_symptoms(0.0, 0.0, ["udder_swelling", "fever"], p_udder=0.9)}
+    assert boosted["Mastitis"] > base["Mastitis"]
+
+def test_grayscale_photo_gets_colour_message_not_a_disease_answer():
+    import numpy as np
+    rng = np.random.default_rng(3)
+    g = rng.integers(0, 255, (224, 224), dtype=np.uint8)          # detailed but colourless
+    b = io.BytesIO(); Image.fromarray(g).convert("RGB").save(b, "PNG")
+    r = image_ml.predict_image(b.getvalue())
+    assert r["is_cattle"] is False and r.get("reason") == "grayscale" and r["results"] == []
+
+def test_huge_pixel_count_refused():
+    b = io.BytesIO(); Image.new("L", (9000, 9000)).save(b, "PNG")   # 81 MP, over the 40 MP limit
+    with pytest.raises(ValueError): image_ml.predict_image(b.getvalue())

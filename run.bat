@@ -15,7 +15,7 @@ if not defined PY (
 if not exist .venv\Scripts\python.exe %PY% -m venv .venv
 call .venv\Scripts\activate
 python -m pip install --upgrade pip >nul
-pip install Flask Flask-SQLAlchemy joblib numpy scikit-learn pillow onnxruntime segno
+pip install Flask Flask-SQLAlchemy numpy scikit-learn pillow onnxruntime segno
 if errorlevel 1 (
   echo Install failed. Copy the error text above and send it for help.
   pause

@@ -8,3 +8,4 @@ instance/
 *.sqlite
 data/fmd_lsd/
 *.tmp.onnx
+*.tmp.npz

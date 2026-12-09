@@ -12,6 +12,6 @@ h1{font:700 1.5rem 'Bricolage Grotesque',sans-serif;margin:0}.s{border-radius:12
 <p>Code <b>{{ c.code }}</b> for <b>{{ c.product }}</b>. Issued {{ issued }}, valid until {{ until }}.</p>
 {% if not valid and not expired %}<p class="bad" style="padding:.6rem;border-radius:8px">An animal on this certificate has had a new treatment or a positive residue test since it was issued.</p>{% endif %}
 <table><tr><th>Tag</th><th>Now</th></tr>{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ 'Cleared' if r.ok else 'Blocked' }}</td></tr>{% endfor %}</table>
-<div style="margin-top:1rem;display:flex;gap:1rem;align-items:center">{{ qr|safe }}<p class="m">Scan to check this certificate again. Status is calculated live from the treatment and residue test records.</p></div>
-<p class="m">Prototype for demonstration. Withdrawal values are illustrative.</p><button onclick="window.print()">Print</button>{% endif %}
+<p class="m" style="margin-top:1rem">Status is calculated live from the treatment and residue test records.</p>
+<button onclick="window.print()">Print</button>{% endif %}
 </div></body></html>

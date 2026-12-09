@@ -1,12 +1,11 @@
-"""Symptom-based disease prediction for cattle and buffalo (Bernoulli Naive Bayes)."""
-import os, numpy as np, joblib
-from sklearn.naive_bayes import BernoulliNB
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import log_loss
-from sklearn.model_selection import cross_val_predict, StratifiedKFold, StratifiedGroupKFold
+"""Symptom-based disease prediction for cattle and buffalo: ONE model (Bernoulli Naive Bayes + logistic regression blend).
+
+The saved model is plain numpy arrays (model.npz), so loading it does not depend on the scikit-learn version.
+scikit-learn is only imported when the model is (re)trained.
+"""
+import os, json, threading, numpy as np
 ROOT = os.path.dirname(os.path.abspath(__file__))
-MODEL = os.path.join(ROOT, "model.joblib")   # the one disease model
+MODEL = os.path.join(ROOT, "model.npz")   # the one symptom model
 _ALL = [("fever","Fever or hot body"),("off_feed","Not eating or ruminating"),("milk_drop","Sudden drop in milk"),("abnormal_milk","Clots, watery or bloody milk"),("udder_swelling","Hot, swollen or hard udder"),("mouth_blisters","Blisters or sores in mouth or on feet"),("drooling","Drooling or frothy saliva"),("lameness","Lameness or reluctance to walk"),("skin_nodules","Firm lumps or nodules on skin"),("swollen_lymph","Swollen lymph glands"),("nasal_discharge","Nasal discharge"),("cough","Coughing"),("breathing_difficulty","Fast or difficult breathing"),("throat_swelling","Swelling of throat or neck"),("muscle_swelling","Painful swelling in a limb or hip muscle"),("recumbent","Unable to stand"),("recent_calving","Calved in the last 2 weeks"),("bloated_abdomen","Swollen left side of abdomen"),("red_urine","Red or brown urine"),("pale_membranes","Pale or yellow gums and eyes"),("diarrhoea","Diarrhoea"),("dehydration","Sunken eyes, dry nose"),("weakness","Weakness or staggering"),("itching","Itching or rubbing"),("hair_loss","Hair loss, scabs or crusts"),("abortion","Aborted calf"),("foul_discharge","Foul-smelling vaginal discharge"),("sweet_breath","Sweet acetone smell on breath"),("weight_loss","Weight loss"),("sudden_death","Found dead suddenly"),("bleeding_orifices","Blood from nose, mouth or anus"),("tick_infestation","Many ticks on body"),("depression","Dull, depressed"),("eye_discharge","Watery or pus-like eye discharge"),("cloudy_eye","Cloudy or white eye surface"),("jaw_swelling","Swelling under the jaw"),("nervous_signs","Aggression, head pressing, circling or paralysis"),("stiff_muscles","Stiff muscles or rigid legs"),("foot_swelling","Swollen, foul-smelling foot or hoof"),("prolapse","Tissue protruding from the vagina"),("straining","Straining repeatedly"),("ring_lesions","Circular scaly patches on skin"),("hoof_lesions","Blisters or sores on the hooves"),("limb_swelling","Swelling of a limb or extremities"),("crepitus","Crackling sound or gas felt under the skin"),("chills","Chills or shivering"),("sweating","Sweating"),("chest_discomfort","Chest discomfort or painful breathing"),("joint_swelling","Swollen joints"),("abdominal_pain","Belly pain, kicking at the belly"),("bloody_diarrhoea","Bloody diarrhoea"),("warts","Warts or skin growths"),("tumours","Tumours or large growths"),("difficulty_swallowing","Difficulty chewing or swallowing"),("tongue_swelling","Swollen or hard tongue"),("face_swelling","Swelling of the face or lips"),("infertility","Repeat breeding or not conceiving"),("urination_difficulty","Straining or unable to urinate")]
 SYMPTOMS = _ALL
 IDX = {s: i for i, (s, _) in enumerate(SYMPTOMS)}
@@ -108,14 +107,50 @@ def load_real():
     g = [(r.get("CalfID") or "%s%d" % (r["_src"], r["_i"])) for r in rows]   # CalfID groups repeat visits of one animal
     return X, [r["disease"].strip() for r in rows], g, np.array([r["_src"] for r in rows], dtype=object)
 
-def candidates(bal=False):
-    w = "balanced" if bal else None   # bal: every disease counts equally, whatever its number of cases
-    return {"Bernoulli Naive Bayes": BernoulliNB(fit_prior=not bal, alpha=0.5), "Logistic regression": LogisticRegression(C=2.0, max_iter=1000, class_weight=w),
-            "Random forest": RandomForestClassifier(n_estimators=100, min_samples_leaf=2, random_state=1, class_weight=w)}
+class SymptomModel:
+    """The single symptom model: Bernoulli Naive Bayes and multinomial logistic regression blended 50/50.
+
+    Naive Bayes is scored with partial observation (an unticked sign only counts against a disease once enough signs are ticked),
+    which suits a farmer who ticks 2 to 5 signs. With 4 or fewer signs ticked only Naive Bayes is used; with more, the two are averaged."""
+    BLEND_FROM = 5   # number of ticked signs from which logistic regression joins the average
+
+    def __init__(self, log_prior, lp1, coef, intercept):
+        self.log_prior, self.lp1 = np.asarray(log_prior, float), np.asarray(lp1, float)
+        self.lp0 = np.log(np.clip(1.0 - np.exp(self.lp1), 1e-12, 1.0))
+        self.coef, self.intercept = np.asarray(coef, float), np.asarray(intercept, float)
+        self.n_features_in_ = self.lp1.shape[1]
+
+    def p_nb(self, x, w_abs=1.0):
+        lp = self.log_prior + self.lp1 @ x + w_abs * (self.lp0 @ (1 - x))
+        lp = lp - lp.max(); p = np.exp(lp); return p / p.sum()
+
+    def p_lr(self, x):
+        z = self.coef @ x + self.intercept; z = z - z.max(); p = np.exp(z); return p / p.sum()
+
+    def proba(self, x):
+        """x: 0/1 vector over SYMPTOMS. Returns one probability per disease (before REGION_PRIOR)."""
+        n = int(x.sum())
+        p = self.p_nb(x, w_abs=min(1.0, max(0.0, (n - 2) / 4.0)))
+        return p if n < self.BLEND_FROM else 0.5 * p + 0.5 * self.p_lr(x)
+
+    def save(self, path, names, meta):
+        tmp = path + ".tmp.npz"   # write then rename, so a reader never sees a half-written file
+        np.savez_compressed(tmp, log_prior=self.log_prior, lp1=self.lp1, coef=self.coef, intercept=self.intercept,
+                            names=np.array(names, dtype=str), meta=np.array(json.dumps(meta)))
+        os.replace(tmp, path)
+
+    @classmethod
+    def load(cls, path):
+        z = np.load(path, allow_pickle=False)
+        return cls(z["log_prior"], z["lp1"], z["coef"], z["intercept"]), [str(n) for n in z["names"]], json.loads(str(z["meta"]))
 
 def train():
-    """Train the single disease model. Compares three classifiers by cross-validated log loss and keeps the best."""
+    """Train the single symptom model: fit Naive Bayes and logistic regression, cross-validate the blend, save one file."""
     global _m
+    from sklearn.naive_bayes import BernoulliNB
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import log_loss
+    from sklearn.model_selection import cross_val_predict, StratifiedGroupKFold
     X, lab, grp, srcs = load_real(); lab = list(lab); grp = list(grp)
     # 1) Drop exact duplicate rows (same disease, same signs, same source). The Kaggle and symptom-table files repeat rows,
     #    and with one CV group per row the copies leaked into the test folds and inflated the accuracy.
@@ -140,56 +175,62 @@ def train():
         srcs = np.concatenate([srcs, np.array(["core"] * 100, dtype=object)])
     names = sorted(set(lab)); y = np.array([names.index(l) for l in lab])
     src = "real lab-confirmed IDEAL cases, Kaggle animal-disease cases, symptom-table cases and core veterinary profiles (%d diseases)" % len(names)
-    bal, res = True, {}   # bal: every disease counts equally, whatever its number of cases
-    k = min(5, int(np.bincount(y).min()))
+    nb_est = lambda: BernoulliNB(fit_prior=False, alpha=0.5)                                   # every disease counts equally, whatever its number of cases
+    lr_est = lambda: LogisticRegression(C=2.0, max_iter=1000, class_weight="balanced")
+    res, k = {}, min(5, int(np.bincount(y).min()))
     if k >= 2:
         cv = StratifiedGroupKFold(k, shuffle=True, random_state=1)
-        Ps = {}
-        for nm, mdl in candidates(bal).items():
-            P = Ps[nm] = cross_val_predict(mdl, X, y, cv=cv, groups=grp, method="predict_proba")
+        P_nb = cross_val_predict(nb_est(), X, y, cv=cv, groups=grp, method="predict_proba")
+        P_lr = cross_val_predict(lr_est(), X, y, cv=cv, groups=grp, method="predict_proba")
+        Ps = {"Bernoulli Naive Bayes": P_nb, "Logistic regression": P_lr, "Blend (the saved model)": 0.5 * P_nb + 0.5 * P_lr}
+        for nm, P in Ps.items():
             res[nm] = dict(loss=log_loss(y, P, labels=np.arange(len(names))), top1=100 * float(np.mean(P.argmax(1) == y)),
                            top3=100 * float(np.mean([y[i] in np.argsort(P[i])[-3:] for i in range(len(y))])))
-    best = min(res, key=lambda q: res[q]["loss"]) if res else "Bernoulli Naive Bayes"
+    best = "Blend (the saved model)"
     profile_only = sorted(set(names) - data_backed)   # learned only from cases generated from the cited/expert profile: treat their results with extra caution
-    meta = dict(source=src, n=int(len(y)), diseases=len(names), algo=best, acc=round(res[best]["top1"], 1) if res else None,
-                top3=round(res[best]["top3"], 1) if res else None, sourced=sum(v != "author" for v in PROV.values()), baseline=round(100 * float(np.bincount(y).max()) / len(y), 1), compared={q: round(v["top1"], 1) for q, v in res.items()}, profile_only=profile_only)
+    meta = dict(source=src, n=int(len(y)), diseases=len(names), algo="Bernoulli Naive Bayes + logistic regression (50/50 blend)",
+                acc=round(res[best]["top1"], 1) if res else None, top3=round(res[best]["top3"], 1) if res else None,
+                sourced=sum(v != "author" for v in PROV.values()), baseline=round(100 * float(np.bincount(y).max()) / len(y), 1),
+                compared={q: round(v["top1"], 1) for q, v in res.items()}, profile_only=profile_only)
     if res:
         pred = Ps[best].argmax(1)
-        meta["recall"] = {names[k]: round(100 * float(np.mean(pred[y == k] == k)), 1) for k in range(len(names))}
+        meta["recall"] = {names[j]: round(100 * float(np.mean(pred[y == j] == j)), 1) for j in range(len(names))}
         meta["by_source"] = {str(q): round(100 * float(np.mean(pred[srcs == q] == y[srcs == q])), 1) for q in sorted(set(srcs))}
-    best_mdl = candidates(bal)[best].fit(X, y)
-    bnb_mdl = candidates(bal)["Bernoulli Naive Bayes"].fit(X, y)
-    joblib.dump((best_mdl, bnb_mdl, names, meta), MODEL); _m = None
+    nb, lr = nb_est().fit(X, y), lr_est().fit(X, y)
+    SymptomModel(nb.class_log_prior_, nb.feature_log_prob_, lr.coef_, lr.intercept_).save(MODEL, names, meta)
+    _m = None
     return meta["acc"]
 
-def ensure():
-    global _m
-    if _m is None:
-        try:
-            _m = joblib.load(MODEL)
-            if len(_m) != 4 or _m[0].n_features_in_ != len(SYMPTOMS): raise ValueError("old model format")
-        except Exception: train(); _m = joblib.load(MODEL)
-    return _m
+_lock = threading.RLock()
 
-def info(): return ensure()[3]
+def ensure():
+    """Returns (model, names, meta). Loads model.npz; trains it only if the file is missing or does not match the symptom list."""
+    global _m
+    with _lock:   # one thread trains or loads, the others wait (gunicorn runs several threads)
+        if _m is None:
+            try:
+                _m = SymptomModel.load(MODEL)
+                if _m[0].n_features_in_ != len(SYMPTOMS): raise ValueError("symptom list changed")
+            except (OSError, ValueError, KeyError): train(); _m = SymptomModel.load(MODEL)
+        return _m
+
+def info(): return ensure()[2]
+
+def score(ids):
+    """Probability of every disease (aligned with ensure()[1]) for a list of ticked symptom ids. The only scoring path:
+    predict() and image_ml's photo + symptom combination both use it."""
+    if any(i not in IDX for i in ids): raise ValueError("Unknown symptom")
+    x = np.zeros(len(SYMPTOMS)); x[[IDX[i] for i in set(ids)]] = 1
+    mdl, names, _ = ensure()
+    return adjust(mdl.proba(x), names), names
+
+def describe(p, names, top=3):
+    """Top diseases of a probability vector as result dicts (the one place that builds them)."""
+    meta, INFO, dflt = ensure()[2], {**D, **EXTRA}, ("See a vet", "", "", {})
+    po, order = set(meta.get("profile_only", [])), np.argsort(p)[::-1][:top]
+    return [dict(name=names[k], prob=round(float(p[k]), 3), urgency=INFO.get(names[k], dflt)[0], flag=INFO.get(names[k], dflt)[1], note=INFO.get(names[k], dflt)[2], profile_only=names[k] in po)
+            for k in order if k == order[0] or p[k] >= 0.03]
 
 def predict(ids):
-    if any(i not in IDX for i in ids): raise ValueError("Unknown symptom")
-    uniq = set(ids)
-    x = np.zeros((1, len(SYMPTOMS)), int)
-    for i in uniq: x[0, IDX[i]] = 1
-    mdl, bnb, names, _ = ensure()
-    # Partial-observation Naive Bayes avoids penalizing multi-symptom diseases when only 2-5 symptoms are ticked.
-    w_abs = min(1.0, max(0.0, (len(uniq) - 2) / 4.0))
-    lp1 = bnb.feature_log_prob_
-    lp0 = np.log(np.clip(1.0 - np.exp(lp1), 1e-12, 1.0))
-    lp = bnb.class_log_prior_ + (x @ lp1.T)[0] + w_abs * ((1 - x) @ lp0.T)[0]
-    lp -= lp.max()
-    p_bnb = np.exp(lp); p_bnb /= p_bnb.sum()
-    if len(uniq) <= 4 or mdl is bnb:
-        raw_p = p_bnb
-    else:
-        raw_p = 0.5 * p_bnb + 0.5 * mdl.predict_proba(x)[0]
-    p = adjust(raw_p, names); order = np.argsort(p)[::-1][:3]
-    dflt = ("See a vet", "", "", {}); INFO = {**D, **EXTRA}; po = set(_.get("profile_only", []))
-    return [dict(name=names[k], prob=round(float(p[k]), 3), urgency=INFO.get(names[k], dflt)[0], flag=INFO.get(names[k], dflt)[1], note=INFO.get(names[k], dflt)[2], profile_only=names[k] in po) for k in order if k == order[0] or p[k] >= 0.03]
+    p, names = score(ids)
+    return describe(p, names)

@@ -1,14 +1,17 @@
 """Train and calibrate a multi-dataset cattle disease image classifier + non-cattle OOD gate.
 
-Datasets used:
-1. Mendeley Data FMD-LSD Differential Diagnosis (DOI: 10.17632/ggpwpscjvm.1, CC BY 4.0)
-2. Zenodo FMD Cattle (DOI: 10.5281/zenodo.7779246, CC BY 4.0) - excluding '~' backup duplicates
-3. Mendeley Data Lumpy Skin Images Dataset (DOI: 10.17632/w36hpf86j2.1, CC BY 4.0)
-4. Hugging Face cowteats1 (450 healthy cow teat controls)
-5. Non-cattle controls: Imagenette2-320 + synthetic UI/gradient/noise patterns
+Classes:
+- FMD: Foot-and-mouth disease lesions (muzzle, mouth, hooves)
+- LSD: Lumpy skin disease nodules and lesions
+- UDDER_TEAT: Mastitis (inflamed/swollen udder) and teat lesions / severe teat-end hyperkeratosis
+- HEALTHY FMD: Healthy muzzle / mouth / hoof controls
+- HEALTHY LSD: Healthy cow skin / coat controls
+- HEALTHY UDDER: Healthy cow udder and teat controls
+- NOT_CATTLE: Non-cattle everyday scenes, objects, and synthetic OOD patterns
 
-Includes square-root class weighting, post-hoc temperature scaling on validation NLL,
-and validation-calibrated OOD cosine threshold.
+Includes SHA-256 and perceptual dHash (with horizontal flip) deduplication to avoid
+near-duplicate train/val/test leakage, square-root class weighting, post-hoc temperature
+scaling on validation NLL, and validation-calibrated OOD cosine threshold.
 """
 import argparse
 import hashlib
@@ -16,6 +19,8 @@ import io
 import json
 import os
 import random
+import re
+import subprocess
 import tarfile
 import time
 import urllib.request
@@ -44,21 +49,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 ONNX_PATH = os.path.join(ROOT, "image_model.onnx")
 META_PATH = os.path.join(ROOT, "image_model_meta.json")
 
-CLASSES = ["FMD", "HEALTHY FMD", "HEALTHY LSD", "LSD", "NOT_CATTLE"]
-CATTLE_CLASSES = ["FMD", "HEALTHY FMD", "HEALTHY LSD", "LSD"]
+CLASSES = ["FMD", "HEALTHY FMD", "HEALTHY LSD", "HEALTHY UDDER", "LSD", "NOT_CATTLE", "UDDER_TEAT"]
+CATTLE_CLASSES = ["FMD", "HEALTHY FMD", "HEALTHY LSD", "HEALTHY UDDER", "LSD", "UDDER_TEAT"]
 CLASS_TO_IDX = {c: i for i, c in enumerate(CLASSES)}
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 IMG_SIZE = 224
 
 SOURCES = {
-    "mendeley_fmd_lsd": {
-        "name": "Field-Oriented FMD-LSD Differential Diagnosis Dataset",
-        "doi": "10.17632/ggpwpscjvm.1",
-        "url": "https://data.mendeley.com/datasets/ggpwpscjvm/1",
-        "download_url": "https://data.mendeley.com/public-files/datasets/ggpwpscjvm/files/18cdf313-82c9-4ff0-a887-0028519ac449/file_downloaded",
-        "license": "CC BY 4.0",
-    },
     "zenodo_fmd": {
         "name": "FMD Cattle (University of Surrey)",
         "doi": "10.5281/zenodo.7779246",
@@ -66,12 +64,32 @@ SOURCES = {
         "download_url": "https://zenodo.org/api/records/7779246/files/FMD_Cattle.zip/content",
         "license": "CC BY 4.0",
     },
-    "mendeley_lsd": {
-        "name": "Lumpy Skin Images Dataset",
-        "doi": "10.17632/w36hpf86j2.1",
-        "url": "https://data.mendeley.com/datasets/w36hpf86j2/1",
-        "download_url": "https://data.mendeley.com/public-files/datasets/w36hpf86j2/files/9bac7442-f3db-4ed8-b39c-b66c48e3677f/file_downloaded",
+    "lumpy_datahub": {
+        "name": "Lumpy Skin Disease DataHub (unbalanced original)",
+        "doi": "10.5281/zenodo.11003967",
+        "url": "https://zenodo.org/records/11003967",
         "license": "CC BY 4.0",
+    },
+    "cattle_disease_detection": {
+        "name": "Cattle Disease Detection Dataset (FMD, LSD, Mastitis/Teat, Healthy)",
+        "url": "https://github.com/Ashipunaz/cattle-disease-detection",
+        "license": "MIT",
+    },
+    "clinical_mastitis": {
+        "name": "Clinical Mastitis Udder Dataset (cropped udder ROIs)",
+        "url": "https://github.com/shahidabid1/Clinical-Mastitis",
+        "license": "Public GitHub dataset",
+    },
+    "mastitis_github": {
+        "name": "Mastitis Cow Disease Detection Dataset",
+        "url": "https://github.com/ameyachopade/Mastitis_Cow_Disease_Detection",
+        "license": "Public GitHub dataset",
+    },
+    "sctl": {
+        "name": "SCTL Dairy Cows Teat-End Condition Dataset (Cornell)",
+        "doi": "10.3390/ani12070886",
+        "url": "https://github.com/YoushanZhang/SCTL",
+        "license": "Academic / Public GitHub dataset",
     },
     "hf_cowteats": {
         "name": "Cowteats1 Healthy Cow Teat Dataset (Hugging Face)",
@@ -103,7 +121,55 @@ def _prep_pil(im):
     return im
 
 
-def _collect_dir(folder, label_name, seen_hashes, samples, source_tag, limit=None):
+def _dhash(im):
+    g = im.convert("L").resize((9, 8), Image.Resampling.BILINEAR)
+    px = list(g.get_flattened_data())
+    bits = 0
+    for y in range(8):
+        row = y * 9
+        for x in range(8):
+            bits = (bits << 1) | (1 if px[row + x] > px[row + x + 1] else 0)
+    return bits
+
+
+class Deduplicator:
+    """Tracks SHA-256 byte hashes and 64-bit perceptual dHashes (with horizontal flip)."""
+
+    def __init__(self, max_hamming=5, excluded_dhashes=None):
+        self.seen_sha = set()
+        self.seen_dhash = []
+        self.max_hamming = max_hamming
+        self.excluded = excluded_dhashes or []
+
+    def accept(self, raw_bytes, im):
+        h = hashlib.sha256(raw_bytes).hexdigest()
+        if h in self.seen_sha:
+            return False
+        dh = _dhash(im)
+        dh_f = _dhash(ImageOps.mirror(im))
+        for ex in self.excluded:
+            if (dh ^ ex).bit_count() <= 8 or (dh_f ^ ex).bit_count() <= 8:
+                return False
+        for prev in self.seen_dhash:
+            if (dh ^ prev).bit_count() <= self.max_hamming or (dh_f ^ prev).bit_count() <= self.max_hamming:
+                return False
+        self.seen_sha.add(h)
+        self.seen_dhash.append(dh)
+        return True
+
+
+def _add_pil_sample(raw_bytes, im, label_name, dedup, samples, source_tag):
+    try:
+        prep = _prep_pil(im)
+        if not dedup.accept(raw_bytes, prep):
+            return False
+        samples.append((prep, CLASS_TO_IDX[label_name], source_tag))
+        return True
+    except Exception:
+        return False
+
+
+def _collect_dir(folder, label_name, dedup, samples, source_tag, limit=None, check_dhash=True):
     if not os.path.isdir(folder):
         return 0
     added = 0
@@ -114,15 +180,20 @@ def _collect_dir(folder, label_name, seen_hashes, samples, source_tag, limit=Non
         if not os.path.isfile(fpath):
             continue
         try:
-            with open(fpath, "rb") as f:
-                h = hashlib.sha256(f.read()).hexdigest()
-            if h in seen_hashes:
-                continue
-            with Image.open(fpath) as im:
-                prep = _prep_pil(im)
-            seen_hashes.add(h)
-            samples.append((prep, CLASS_TO_IDX[label_name], source_tag))
-            added += 1
+            raw = open(fpath, "rb").read()
+            if check_dhash:
+                with Image.open(io.BytesIO(raw)) as im:
+                    if _add_pil_sample(raw, im, label_name, dedup, samples, source_tag):
+                        added += 1
+            else:
+                h = hashlib.sha256(raw).hexdigest()
+                if h in dedup.seen_sha:
+                    continue
+                with Image.open(io.BytesIO(raw)) as im:
+                    prep = _prep_pil(im)
+                dedup.seen_sha.add(h)
+                samples.append((prep, CLASS_TO_IDX[label_name], source_tag))
+                added += 1
             if limit and added >= limit:
                 break
         except Exception:
@@ -130,7 +201,7 @@ def _collect_dir(folder, label_name, seen_hashes, samples, source_tag, limit=Non
     return added
 
 
-def _collect_cowteats_parquet(parquet_path, label_name, seen_hashes, samples, source_tag):
+def _collect_cowteats_parquet(parquet_path, label_name, dedup, samples, source_tag, limit=None):
     if not os.path.exists(parquet_path):
         return 0
     import pyarrow.parquet as pq
@@ -138,18 +209,89 @@ def _collect_cowteats_parquet(parquet_path, label_name, seen_hashes, samples, so
     added = 0
     for row in table.to_pylist():
         raw = row["image"]["bytes"]
-        h = hashlib.sha256(raw).hexdigest()
-        if h in seen_hashes:
-            continue
         try:
             with Image.open(io.BytesIO(raw)) as im:
-                prep = _prep_pil(im)
-            seen_hashes.add(h)
-            samples.append((prep, CLASS_TO_IDX[label_name], source_tag))
-            added += 1
+                if _add_pil_sample(raw, im, label_name, dedup, samples, source_tag):
+                    added += 1
+            if limit and added >= limit:
+                break
         except Exception:
             continue
     return added
+
+
+def _collect_zip_entries(zip_path, entries, dedup, samples, source_tag):
+    if not os.path.exists(zip_path):
+        return {}
+    counts = Counter()
+    with zipfile.ZipFile(zip_path) as zf:
+        for name, label_name in entries:
+            try:
+                raw = zf.read(name)
+                with Image.open(io.BytesIO(raw)) as im:
+                    if _add_pil_sample(raw, im, label_name, dedup, samples, source_tag):
+                        counts[label_name] += 1
+            except Exception:
+                continue
+    return dict(counts)
+
+
+def _collect_clinical_mastitis(cm_root, dedup, samples, max_diseased=350):
+    img_root = os.path.join(cm_root, "data", "images")
+    lbl_root = os.path.join(cm_root, "data", "labels")
+    if not os.path.isdir(img_root):
+        return {}
+    names = ["Mastitis-High", "Mastitis-Low", "Mastitis-Moderate", "Mastitis-No"]
+    counts = Counter()
+    # Collect Mastitis-No first, then High & Moderate (skipping ambiguous Low)
+    candidates = []
+    for sub in sorted(os.listdir(img_root)):
+        idir = os.path.join(img_root, sub)
+        ldir = os.path.join(lbl_root, sub)
+        if not os.path.isdir(idir):
+            continue
+        for fn in sorted(os.listdir(idir)):
+            if not fn.lower().endswith((".jpg", ".jpeg", ".png")):
+                continue
+            lf = os.path.join(ldir, os.path.splitext(fn)[0] + ".txt")
+            if not os.path.exists(lf):
+                continue
+            lines = [l.strip() for l in open(lf) if l.strip()]
+            if not lines:
+                continue
+            cids = {int(l.split()[0]) for l in lines}
+            if len(cids) != 1:
+                continue
+            cname = names[next(iter(cids))]
+            if cname == "Mastitis-Low":
+                continue
+            target = "HEALTHY UDDER" if cname == "Mastitis-No" else "UDDER_TEAT"
+            candidates.append((0 if target == "HEALTHY UDDER" else 1, os.path.join(idir, fn), lines[0], target))
+    candidates.sort(key=lambda x: x[0])
+
+    for _, fp, line, target in candidates:
+        if target == "UDDER_TEAT" and counts["UDDER_TEAT"] >= max_diseased:
+            continue
+        try:
+            cx, cy, bw, bh = map(float, line.split()[1:5])
+            with Image.open(fp) as im:
+                im = ImageOps.exif_transpose(im).convert("RGB")
+                w, h = im.size
+                pad = 1.6
+                x0 = max(0, int((cx - bw * pad / 2) * w))
+                y0 = max(0, int((cy - bh * pad / 2) * h))
+                x1 = min(w, int((cx + bw * pad / 2) * w))
+                y1 = min(h, int((cy + bh * pad / 2) * h))
+                if x1 - x0 < 48 or y1 - y0 < 48:
+                    continue
+                crop = im.crop((x0, y0, x1, y1))
+                buf = io.BytesIO()
+                crop.save(buf, format="JPEG", quality=92)
+                if _add_pil_sample(buf.getvalue(), crop, target, dedup, samples, "clinical_mastitis"):
+                    counts[target] += 1
+        except Exception:
+            continue
+    return dict(counts)
 
 
 def _generate_synthetic_non_cattle(n=250, seed=42):
@@ -193,76 +335,163 @@ def _generate_synthetic_non_cattle(n=250, seed=42):
 
 def ensure_downloads(datasets_root):
     os.makedirs(datasets_root, exist_ok=True)
-    fmd_lsd_dir = os.path.join(datasets_root, "fmd_lsd")
-    if not os.path.isdir(os.path.join(fmd_lsd_dir, "images")):
-        zp = os.path.join(datasets_root, "FMD_LSD.zip")
-        if not os.path.exists(zp):
-            urllib.request.urlretrieve(SOURCES["mendeley_fmd_lsd"]["download_url"], zp)
-        with zipfile.ZipFile(zp) as zf:
-            zf.extractall(fmd_lsd_dir)
 
-    zen_dir = os.path.join(datasets_root, "zenodo_fmd", "extracted")
-    if not os.path.isdir(os.path.join(zen_dir, "FMD_Cattle")):
-        zp = os.path.join(datasets_root, "zenodo_fmd", "FMD_Cattle.zip")
-        os.makedirs(os.path.dirname(zp), exist_ok=True)
-        if not os.path.exists(zp):
-            urllib.request.urlretrieve(SOURCES["zenodo_fmd"]["download_url"], zp)
-        with zipfile.ZipFile(zp) as zf:
-            zf.extractall(zen_dir)
-
-    mlsd_dir = os.path.join(datasets_root, "mendeley_lsd", "extracted")
-    if not os.path.isdir(os.path.join(mlsd_dir, "Lumpy Skin")):
-        zp = os.path.join(datasets_root, "mendeley_lsd", "lsd.zip")
-        os.makedirs(os.path.dirname(zp), exist_ok=True)
-        if not os.path.exists(zp):
-            urllib.request.urlretrieve(SOURCES["mendeley_lsd"]["download_url"], zp)
-        with zipfile.ZipFile(zp) as zf:
-            zf.extractall(mlsd_dir)
+    zen_zip = os.path.join(datasets_root, "zenodo_fmd", "FMD_Cattle.zip")
+    if not os.path.exists(zen_zip):
+        os.makedirs(os.path.dirname(zen_zip), exist_ok=True)
+        subprocess.run(["curl", "-sL", SOURCES["zenodo_fmd"]["download_url"], "-o", zen_zip], check=True)
 
     ct_path = os.path.join(datasets_root, "cowteats", "train.parquet")
     if not os.path.exists(ct_path):
         os.makedirs(os.path.dirname(ct_path), exist_ok=True)
-        urllib.request.urlretrieve(SOURCES["hf_cowteats"]["download_url"], ct_path)
+        subprocess.run(["curl", "-sL", SOURCES["hf_cowteats"]["download_url"], "-o", ct_path], check=True)
 
     img_dir = os.path.join(datasets_root, "imagenette", "imagenette2-320")
     if not os.path.isdir(os.path.join(img_dir, "train")):
         tp = os.path.join(datasets_root, "imagenette", "imagenette2-320.tgz")
         os.makedirs(os.path.dirname(tp), exist_ok=True)
         if not os.path.exists(tp):
-            urllib.request.urlretrieve(SOURCES["imagenette"]["url"], tp)
+            subprocess.run(["curl", "-sL", SOURCES["imagenette"]["url"], "-o", tp], check=True)
         with tarfile.open(tp, "r:gz") as tf:
             tf.extractall(os.path.join(datasets_root, "imagenette"))
 
+    sctl_dir = os.path.join(datasets_root, "sctl")
+    os.makedirs(sctl_dir, exist_ok=True)
+    for fn in ("Train_1.zip", "Train_2.zip", "Test.zip"):
+        zp = os.path.join(sctl_dir, fn)
+        if not os.path.exists(zp):
+            subprocess.run(["curl", "-sL", f"https://raw.githubusercontent.com/YoushanZhang/SCTL/main/{fn}", "-o", zp], check=True)
 
-def load_all_datasets(datasets_root, seed=42):
-    seen_hashes = set()
+
+def load_all_datasets(datasets_root, seed=42, exclude_image=None):
+    excluded_dhashes = []
+    if exclude_image and os.path.exists(exclude_image):
+        with Image.open(exclude_image) as ex_im:
+            excluded_dhashes.append(_dhash(_prep_pil(ex_im)))
+
+    dedup = Deduplicator(max_hamming=5, excluded_dhashes=excluded_dhashes)
     samples = []
 
-    base1 = os.path.join(datasets_root, "fmd_lsd", "images")
-    for cls in ["FMD", "HEALTHY FMD", "HEALTHY LSD", "LSD"]:
-        n = _collect_dir(os.path.join(base1, cls), cls, seen_hashes, samples, "mendeley_fmd_lsd")
-        print(f"  mendeley_fmd_lsd/{cls}: {n}")
+    # 1. Zenodo FMD_Cattle
+    zen_zip = os.path.join(datasets_root, "zenodo_fmd", "FMD_Cattle.zip")
+    if os.path.exists(zen_zip):
+        with zipfile.ZipFile(zen_zip) as zf:
+            entries = []
+            for n in sorted(zf.namelist()):
+                if n.endswith("/") or n.endswith("~") or "/." in n:
+                    continue
+                parts = n.split("/")
+                if len(parts) >= 3 and parts[1] == "0":
+                    entries.append((n, "HEALTHY FMD"))
+                elif len(parts) >= 3 and parts[1] == "1":
+                    entries.append((n, "FMD"))
+        print("  zenodo_fmd:", _collect_zip_entries(zen_zip, entries, dedup, samples, "zenodo_fmd"))
 
-    base2 = os.path.join(datasets_root, "zenodo_fmd", "extracted", "FMD_Cattle")
-    n0 = _collect_dir(os.path.join(base2, "0"), "HEALTHY FMD", seen_hashes, samples, "zenodo_fmd")
-    n1 = _collect_dir(os.path.join(base2, "1"), "FMD", seen_hashes, samples, "zenodo_fmd")
-    print(f"  zenodo_fmd/0 (HEALTHY FMD): {n0}, zenodo_fmd/1 (FMD): {n1}")
+    # 2. LumpySkinDisease_DataHub (unbalanced original)
+    lsd_zip = os.path.join(datasets_root, "lumpy_datahub", "lumpy_unbalanced.zip")
+    if os.path.exists(lsd_zip):
+        with zipfile.ZipFile(lsd_zip) as zf:
+            entries = []
+            for n in sorted(zf.namelist()):
+                if n.endswith("/") or "/." in n:
+                    continue
+                bn = os.path.basename(n).lower()
+                if bn.startswith(("mild", "seve")):
+                    entries.append((n, "LSD"))
+                elif bn.startswith("norm"):
+                    entries.append((n, "HEALTHY LSD"))
+        print("  lumpy_datahub:", _collect_zip_entries(lsd_zip, entries, dedup, samples, "lumpy_datahub"))
 
-    base3 = os.path.join(datasets_root, "mendeley_lsd", "extracted")
-    nl = _collect_dir(os.path.join(base3, "Lumpy Skin"), "LSD", seen_hashes, samples, "mendeley_lsd")
-    nn = _collect_dir(os.path.join(base3, "Normal Skin"), "HEALTHY LSD", seen_hashes, samples, "mendeley_lsd")
-    print(f"  mendeley_lsd/Lumpy Skin (LSD): {nl}, Normal Skin (HEALTHY LSD): {nn}")
+    # 3. Cattle Disease Detection (FMD, LSD, Mastitis/Teat, Healthy) - non-aug only
+    cdd_root = os.path.join(datasets_root, "cattle_disease_detection", "New-Cattle-Diseasee-3")
+    if os.path.isdir(cdd_root):
+        cdd_counts = Counter()
+        for cls_dir, target in [("fmd", "FMD"), ("lumpy skin", "LSD"), ("mastitis", "UDDER_TEAT"), ("healthy", None)]:
+            for sp in ("train", "valid", "test"):
+                folder = os.path.join(cdd_root, sp, cls_dir)
+                if not os.path.isdir(folder):
+                    continue
+                for fn in sorted(os.listdir(folder)):
+                    if fn.startswith((".", "aug_", "aug2_")) or fn.endswith("~"):
+                        continue
+                    fp = os.path.join(folder, fn)
+                    if not os.path.isfile(fp):
+                        continue
+                    lbl = target
+                    if lbl is None:
+                        lbl = "HEALTHY UDDER" if ("normal" in fn.lower() or "teat" in fn.lower()) else "HEALTHY LSD"
+                    try:
+                        raw = open(fp, "rb").read()
+                        with Image.open(io.BytesIO(raw)) as im:
+                            if _add_pil_sample(raw, im, lbl, dedup, samples, "cattle_disease_detection"):
+                                cdd_counts[lbl] += 1
+                    except Exception:
+                        continue
+        print("  cattle_disease_detection:", dict(cdd_counts))
 
+    # 4. Mastitis_Cow_Disease_Detection (GitHub udder photos)
+    mg_root = os.path.join(datasets_root, "mastitis_github", "Dataset")
+    if os.path.isdir(mg_root):
+        n_mg_m = _collect_dir(os.path.join(mg_root, "Mastitis_images"), "UDDER_TEAT", dedup, samples, "mastitis_github")
+        n_mg_h = _collect_dir(os.path.join(mg_root, "healthy_images"), "HEALTHY UDDER", dedup, samples, "mastitis_github")
+        print(f"  mastitis_github: UDDER_TEAT={n_mg_m}, HEALTHY UDDER={n_mg_h}")
+
+    # 5. Clinical-Mastitis (cropped udder ROIs)
+    cm_root = os.path.join(datasets_root, "clinical_mastitis")
+    if os.path.isdir(cm_root):
+        print("  clinical_mastitis:", _collect_clinical_mastitis(cm_root, dedup, samples, max_diseased=350))
+
+    # 6. SCTL Dairy Cow Teat-End Hyperkeratosis (Score 1 healthy vs Score 3/4 severe lesions)
+    sctl_dir = os.path.join(datasets_root, "sctl")
+    sctl_counts = Counter()
+    for zp_name, default_lbl, cap in [("Train_2.zip", "UDDER_TEAT", None), ("Train_1.zip", "HEALTHY UDDER", 350)]:
+        zp = os.path.join(sctl_dir, zp_name)
+        if os.path.exists(zp):
+            with zipfile.ZipFile(zp) as zf:
+                imgs = [n for n in sorted(zf.namelist()) if n.lower().endswith((".jpg", ".jpeg", ".png")) and "/." not in n]
+                if cap:
+                    imgs = imgs[:cap]
+                res = _collect_zip_entries(zp, [(n, default_lbl) for n in imgs], dedup, samples, "sctl")
+                sctl_counts.update(res)
+    test_zp = os.path.join(sctl_dir, "Test.zip")
+    if os.path.exists(test_zp):
+        with zipfile.ZipFile(test_zp) as zf:
+            entries = []
+            c1_n = 0
+            for n in sorted(zf.namelist()):
+                if not n.lower().endswith((".jpg", ".jpeg", ".png")) or "/." in n:
+                    continue
+                m = re.search(r"_(C\d)_", n)
+                if not m:
+                    continue
+                if m.group(1) in ("C3", "C4"):
+                    entries.append((n, "UDDER_TEAT"))
+                elif m.group(1) == "C1" and c1_n < 100:
+                    entries.append((n, "HEALTHY UDDER"))
+                    c1_n += 1
+        sctl_counts.update(_collect_zip_entries(test_zp, entries, dedup, samples, "sctl"))
+    if sctl_counts:
+        print("  sctl:", dict(sctl_counts))
+
+    # 7. Hugging Face cowteats1 (healthy cow teat controls)
     ct_path = os.path.join(datasets_root, "cowteats", "train.parquet")
-    nct = _collect_cowteats_parquet(ct_path, "HEALTHY FMD", seen_hashes, samples, "hf_cowteats")
-    print(f"  hf_cowteats (HEALTHY FMD/teat): {nct}")
+    nct = _collect_cowteats_parquet(ct_path, "HEALTHY UDDER", dedup, samples, "hf_cowteats", limit=350)
+    print(f"  hf_cowteats (HEALTHY UDDER): {nct}")
 
-    img_train = os.path.join(datasets_root, "imagenette", "imagenette2-320", "train")
+    # 8. Imagenette2-320 (non-cattle controls)
+    img_dir = os.path.join(datasets_root, "imagenette", "imagenette2-320")
+    if not os.path.isdir(os.path.join(img_dir, "train")):
+        tp = os.path.join(datasets_root, "imagenette", "imagenette2-320.tgz")
+        if os.path.exists(tp):
+            with tarfile.open(tp, "r:gz") as tf:
+                tf.extractall(os.path.join(datasets_root, "imagenette"))
+
+    img_train = os.path.join(img_dir, "train")
     nc_real = 0
     for sub in sorted(os.listdir(img_train)):
         sub_p = os.path.join(img_train, sub)
         if os.path.isdir(sub_p):
-            nc_real += _collect_dir(sub_p, "NOT_CATTLE", seen_hashes, samples, "imagenette_train", limit=150)
+            nc_real += _collect_dir(sub_p, "NOT_CATTLE", dedup, samples, "imagenette_train", limit=150, check_dhash=False)
     print(f"  imagenette_train (NOT_CATTLE): {nc_real}")
 
     syn = _generate_synthetic_non_cattle(250, seed=seed)
@@ -270,11 +499,11 @@ def load_all_datasets(datasets_root, seed=42):
     print(f"  synthetic_ood (NOT_CATTLE): {len(syn)}")
 
     ood_val_samples = []
-    img_val = os.path.join(datasets_root, "imagenette", "imagenette2-320", "val")
+    img_val = os.path.join(img_dir, "val")
     for sub in sorted(os.listdir(img_val)):
         sub_p = os.path.join(img_val, sub)
         if os.path.isdir(sub_p):
-            _collect_dir(sub_p, "NOT_CATTLE", seen_hashes, ood_val_samples, "imagenette_val", limit=50)
+            _collect_dir(sub_p, "NOT_CATTLE", dedup, ood_val_samples, "imagenette_val", limit=50, check_dhash=False)
     ood_val_samples.extend(_generate_synthetic_non_cattle(100, seed=seed + 999))
     print(f"  independent unseen OOD test pool: {len(ood_val_samples)}")
     return samples, ood_val_samples
@@ -293,7 +522,7 @@ class CachedImageDataset(Dataset):
 
 
 class DualOutputBackbone(nn.Module):
-    def __init__(self, arch, num_classes=5):
+    def __init__(self, arch, num_classes=len(CLASSES)):
         super().__init__()
         self.arch = arch
         if arch == "resnet18":
@@ -459,17 +688,24 @@ def compute_centroids_and_ood(model, train_items, val_items, ood_items, temp, ba
 
 
 def clinical_metrics(probs, y_true):
-    clin_labels = ["Foot-and-mouth disease", "Lumpy skin disease", "Healthy", "Not cattle"]
+    clin_labels = ["Foot-and-mouth disease", "Lumpy skin disease", "Mastitis / Udder or teat", "Healthy", "Not cattle"]
     p_clin = np.column_stack([
         probs[:, CLASS_TO_IDX["FMD"]],
         probs[:, CLASS_TO_IDX["LSD"]],
-        probs[:, CLASS_TO_IDX["HEALTHY FMD"]] + probs[:, CLASS_TO_IDX["HEALTHY LSD"]],
+        probs[:, CLASS_TO_IDX["UDDER_TEAT"]],
+        probs[:, CLASS_TO_IDX["HEALTHY FMD"]] + probs[:, CLASS_TO_IDX["HEALTHY LSD"]] + probs[:, CLASS_TO_IDX["HEALTHY UDDER"]],
         probs[:, CLASS_TO_IDX["NOT_CATTLE"]],
     ])
-    y_true_clin = np.array([
-        0 if CLASSES[y] == "FMD" else 1 if CLASSES[y] == "LSD" else 3 if CLASSES[y] == "NOT_CATTLE" else 2
-        for y in y_true
-    ])
+    map_idx = {
+        "FMD": 0,
+        "LSD": 1,
+        "UDDER_TEAT": 2,
+        "HEALTHY FMD": 3,
+        "HEALTHY LSD": 3,
+        "HEALTHY UDDER": 3,
+        "NOT_CATTLE": 4,
+    }
+    y_true_clin = np.array([map_idx[CLASSES[y]] for y in y_true])
     y_pred_clin = p_clin.argmax(axis=1)
     rep = classification_report(y_true_clin, y_pred_clin, target_names=clin_labels, output_dict=True, zero_division=0)
     cm = confusion_matrix(y_true_clin, y_pred_clin).tolist()
@@ -532,8 +768,9 @@ def main():
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--epochs", type=int, default=6)
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--models", nargs="+", default=["resnet18", "resnet34"])
+    parser.add_argument("--models", nargs="+", default=["resnet18"])
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--exclude-image", default=None)
     args = parser.parse_args()
 
     set_seed(args.seed)
@@ -543,7 +780,7 @@ def main():
         ensure_downloads(args.datasets_root)
 
     print(f"Loading and deduplicating all datasets from {args.datasets_root}...")
-    samples, ood_val_samples = load_all_datasets(args.datasets_root, seed=args.seed)
+    samples, ood_val_samples = load_all_datasets(args.datasets_root, seed=args.seed, exclude_image=args.exclude_image)
     labels = np.array([s[1] for s in samples])
     counts = Counter(labels.tolist())
     print("Combined counts:", {CLASSES[k]: v for k, v in sorted(counts.items())}, f"(total={len(samples)})")
@@ -559,7 +796,6 @@ def main():
     test_items = [samples[i] for i in test_idx]
     print(f"Split sizes: train={len(train_items)}, val={len(val_items)}, test={len(test_items)}")
 
-    # Square-root inverse class weights prevent extreme healthy->LSD false positives while helping FMD recall
     train_counts = Counter(s[1] for s in train_items)
     raw_w = np.array([np.sqrt(len(train_items) / (len(CLASSES) * train_counts[i])) for i in range(len(CLASSES))], dtype=np.float32)
     raw_w = raw_w / raw_w.mean()
@@ -604,8 +840,8 @@ def main():
     )
 
     print(f"\n=== Winner: {best_arch} ===")
-    print(f"Held-out 5-class test: acc={test_m['acc']*100:.1f}%, balanced_acc={test_m['balanced_acc']*100:.1f}%, macro_f1={test_m['macro_f1']*100:.1f}%")
-    print(f"Held-out 4-class clinical+OOD: acc={clin_m['acc']}%, balanced_acc={clin_m['balanced_acc']}%, macro_f1={clin_m['macro_f1']}%")
+    print(f"Held-out 7-class test: acc={test_m['acc']*100:.1f}%, balanced_acc={test_m['balanced_acc']*100:.1f}%, macro_f1={test_m['macro_f1']*100:.1f}%")
+    print(f"Held-out 5-class clinical+OOD: acc={clin_m['acc']}%, balanced_acc={clin_m['balanced_acc']}%, macro_f1={clin_m['macro_f1']}%")
     print("Per-class clinical test report:", json.dumps(clin_m["per_class"], indent=2))
     print("Clinical confusion matrix:", clin_m["confusion_matrix"])
 
@@ -626,8 +862,8 @@ def main():
         "ood_sim_threshold": sim_thresh,
         "not_cattle_prob_threshold": 0.25,
         "dataset": {
-            "name": "Multi-source Cattle FMD/LSD/Teat-Control + Non-Cattle OOD Benchmark",
-            "doi": "10.17632/ggpwpscjvm.1; 10.5281/zenodo.7779246; 10.17632/w36hpf86j2.1",
+            "name": "Multi-source Cattle FMD / LSD / Udder-Teat Disease / Healthy + Non-Cattle OOD Benchmark",
+            "doi": "10.5281/zenodo.7779246; 10.5281/zenodo.11003967; 10.3390/ani12070886",
             "sources": list(SOURCES.values()),
             "total_images": len(samples),
             "cattle_images": cattle_total,
@@ -641,9 +877,9 @@ def main():
             "seed": args.seed,
         },
         "test_metrics": {
-            "five_class_acc": round(test_m["acc"] * 100.0, 1),
-            "five_class_balanced_acc": round(test_m["balanced_acc"] * 100.0, 1),
-            "five_class_macro_f1": round(test_m["macro_f1"] * 100.0, 1),
+            "seven_class_acc": round(test_m["acc"] * 100.0, 1),
+            "seven_class_balanced_acc": round(test_m["balanced_acc"] * 100.0, 1),
+            "seven_class_macro_f1": round(test_m["macro_f1"] * 100.0, 1),
             "clinical_acc": clin_m["acc"],
             "clinical_balanced_acc": clin_m["balanced_acc"],
             "clinical_macro_f1": clin_m["macro_f1"],

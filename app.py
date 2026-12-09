@@ -8,10 +8,6 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
 import compliance, ml, image_ml
-try:
-    import segno
-except ImportError:
-    segno = None
 
 PROD = os.getenv("VETGUARD_ENV") == "production" or bool(os.getenv("DYNO"))   # DYNO is set on Heroku
 def secret_key():
@@ -283,8 +279,6 @@ def make_cert():
     c = Certificate(code=secrets.token_urlsafe(6), product=prod, ids=",".join(ids), issued=now(), expires=now() + CERT_HOURS[prod] * 3600000, who=session["u"])
     db.session.add(c); db.session.commit(); return jsonify(code=c.code), 201
 
-def qr_svg(u): return segno.make(u, error="m").svg_inline(scale=4, dark="#0c2b2e", border=2) if segno else ""
-
 @app.get("/verify/<code>")
 def verify(code):
     c = Certificate.query.filter_by(code=code).first()
@@ -294,7 +288,7 @@ def verify(code):
         rows.append(dict(id=i, ok=bool(live(i)[key])))   # public page: tag and status only, no animal name or farm
     fmt = lambda ms: time.strftime("%d %b %Y, %H:%M", time.localtime(ms / 1000))
     return render_template("verify.html", c=c, rows=rows, expired=now() > c.expires, valid=all(x["ok"] for x in rows) and now() <= c.expires,
-                           issued=fmt(c.issued), until=fmt(c.expires), qr=qr_svg(request.host_url.rstrip("/") + "/verify/" + code))
+                           issued=fmt(c.issued), until=fmt(c.expires))
 
 @app.post("/api/vaccinations")
 @auth
