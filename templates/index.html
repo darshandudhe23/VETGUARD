@@ -43,7 +43,7 @@ th{color:var(--mut);font-weight:600}
 .p{display:inline-block;padding:.12rem .6rem;border-radius:99px;font-size:.82rem;font-weight:600}
 .p.ok{background:var(--ok2);color:var(--ok)}.p.bad{background:var(--bad2);color:var(--bad)}.p.n{background:var(--pr2);color:var(--pr)}
 label{display:block;font-weight:600;font-size:.9rem;margin:.7rem 0 .25rem}
-select,input[type=text],input[type=number],input[type=file]{width:100%;padding:.6rem;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+select,input[type=text],input[type=number],input[type=date],input[type=file]{width:100%;padding:.6rem;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
 .log div{font-family:ui-monospace,monospace;font-size:.85rem;color:var(--mut);padding:.12rem 0}
 .banner{border-radius:14px;padding:1.2rem;font:700 1.6rem 'Bricolage Grotesque',sans-serif;margin-top:1rem}
 .banner small{display:block;font:400 .95rem 'Public Sans',sans-serif;margin-top:.3rem}
@@ -201,6 +201,134 @@ h3.sec-t{margin:1.4rem 0 .4rem;font-family:'Public Sans',sans-serif}
 @media (prefers-reduced-motion:reduce){.pv.scan::after,.sk{animation:none}.bar i{transition:none}}
 @media print{header,nav,.hc-in,.hc-act,.abt{display:none!important}.hc-grid{display:block}.hc-result{position:static;max-height:none}}
 </style>
+<style>
+/* ---- Polish layer: global ---- */
+:root{--r:18px;--ink2:#14403f}
+h1{margin-bottom:.35em}
+.pg-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.pg-head h1{margin:0}.pg-head h1::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:var(--ac);margin-top:.5rem}
+.pg-head p{margin:.6rem 0 0;color:var(--mut);max-width:60ch}
+.stats{display:flex;gap:.6rem;flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:.65rem;padding:.55rem .95rem;border-radius:14px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh)}
+.stat b{font:700 1.45rem 'Bricolage Grotesque',sans-serif;line-height:1}.stat span{font-size:.78rem;color:var(--mut);line-height:1.15;max-width:9ch}
+.stat i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--pr2);color:var(--pr)}
+.stat.bad i{background:var(--bad2);color:var(--bad)}.stat.warn i{background:var(--warn2);color:var(--warn)}.stat.ok i{background:var(--ok2);color:var(--ok)}
+.stat svg,.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ct{display:flex;align-items:center;gap:.6rem;margin:0 0 .2rem}.ct h3{margin:0}
+.ct .ci{width:34px;height:34px;border-radius:11px;background:var(--pr2);color:var(--pr);display:grid;place-items:center;flex:none}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 .6rem}
+.fs{border:0;margin:1.1rem 0 0;padding:0;min-width:0}
+.fs>legend{display:flex;align-items:center;gap:.55rem;font:700 .74rem 'Public Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);padding:0;margin-bottom:.2rem;width:100%}
+.fs>legend::before{content:attr(data-n);width:1.35rem;height:1.35rem;border-radius:50%;background:var(--pr);color:var(--card);display:grid;place-items:center;font-size:.72rem;letter-spacing:0}
+.fs>legend::after{content:"";flex:1;height:1px;background:var(--bd)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.hint{font-size:.78rem;color:var(--mut);margin:.3rem 0 0}
+.opt{margin-top:1rem;border:1px dashed color-mix(in srgb,var(--pr) 40%,var(--bd));border-radius:14px;padding:.2rem .9rem .9rem;background:color-mix(in srgb,var(--pr2) 30%,transparent)}
+.opt>summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--pr);padding:.7rem 0 .1rem;list-style:none;display:flex;align-items:center;gap:.5rem}
+.opt>summary::-webkit-details-marker{display:none}
+.opt>summary::after{content:"";width:.45rem;height:.45rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:auto;transition:transform .15s}
+.opt[open]>summary::after{transform:rotate(-135deg)}
+.btn.full{width:100%;text-align:center;padding:.8rem 1rem;font-size:1.02rem}
+.fm{display:flex;gap:.6rem;align-items:center;min-height:1.4rem;margin:.7rem 0 0;font-size:.88rem;color:var(--mut)}
+.fm.ok{color:var(--ok);font-weight:600}.fm.err{color:var(--bad);font-weight:600}
+.two.tx-g,.two.vx-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4.8rem)}
+.empty{text-align:center;color:var(--mut);padding:1.6rem .5rem}.empty b{display:block;color:var(--tx);margin-bottom:.15rem}
+
+/* ---- Treatment preview ---- */
+.dp-top{display:flex;align-items:center;gap:.85rem;margin-bottom:1rem}
+.dp-ic{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,var(--pr),#17a398);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 8px 18px -8px var(--pr)}
+.dp-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dp-top h3{margin:0;font-size:1.25rem}.dp-top small{color:var(--mut)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.tile{border-radius:16px;padding:.9rem 1rem;border:1px solid var(--bd);background:var(--bg);position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pr)}
+.tile.meat::before{background:var(--ac)}
+.tile small{display:block;font:700 .7rem 'Public Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.tile b{display:block;font:700 2rem 'Bricolage Grotesque',sans-serif;line-height:1.1;margin:.15rem 0;letter-spacing:-.02em}.tile b em{font:500 .9rem 'Public Sans',sans-serif;color:var(--mut);font-style:normal;margin-left:.2rem;letter-spacing:0}
+.tile span{font-size:.8rem;color:var(--mut)}
+.gauge{margin-top:1.1rem}.gauge-h{display:flex;justify-content:space-between;font-size:.85rem;font-weight:600;margin-bottom:.35rem}.gauge-h span:last-child{color:var(--mut);font-weight:500}
+.gtrack{position:relative;height:10px;border-radius:99px;background:var(--bg);overflow:visible}
+.gtrack i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .35s,background .2s;max-width:100%}
+.gtrack i.hi{background:var(--warn)}.gtrack i.xx{background:var(--bad)}
+.gtrack u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--tx);opacity:.55;left:var(--lim,50%);border-radius:2px;text-decoration:none}
+.alerts{display:grid;gap:.5rem;margin-top:1rem}
+.al{display:flex;gap:.6rem;align-items:flex-start;padding:.65rem .8rem;border-radius:12px;font-size:.86rem;background:var(--soon2);color:var(--soon)}
+.al.bad{background:var(--bad2);color:var(--bad)}.al.warn{background:var(--warn2);color:var(--warn)}.al.ok{background:var(--ok2);color:var(--ok)}
+.al svg{width:18px;height:18px;flex:none;margin-top:.1rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.al span{color:var(--tx);opacity:.9}
+.meta{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
+.mc{font-size:.76rem;font-weight:600;padding:.25rem .65rem;border-radius:99px;border:1px solid var(--bd);color:var(--mut);background:var(--card)}
+.src{font-size:.78rem;color:var(--mut);margin-top:.8rem}
+.ban-box{border-radius:16px;background:var(--bad2);color:var(--bad);padding:1.1rem;display:flex;gap:.8rem}
+.ban-box svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ban-box b{display:block;margin-bottom:.2rem}.ban-box span{color:var(--tx);opacity:.88;font-size:.9rem}
+.dn{display:inline-flex;align-items:center;gap:.45rem;font-weight:600}.dn::before{content:"";width:.6rem;height:.6rem;border-radius:3px;background:var(--dc,var(--pr))}
+.rl{display:grid;gap:.1rem;line-height:1.25}.rl small{color:var(--mut);font-size:.76rem}
+.rl.b{color:var(--bad);font-weight:600}.rl.g{color:var(--ok);font-weight:600}
+
+/* ---- Vaccination ---- */
+.vx-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.1rem}
+.vs{border-radius:16px;padding:.9rem 1rem;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);display:flex;gap:.8rem;align-items:center}
+.vs i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--pr2);color:var(--pr)}
+.vs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vs b{display:block;font:700 1.7rem 'Bricolage Grotesque',sans-serif;line-height:1}.vs span{font-size:.8rem;color:var(--mut)}
+.vs.bad i{background:var(--bad2);color:var(--bad)}.vs.warn i{background:var(--warn2);color:var(--warn)}.vs.ok i{background:var(--ok2);color:var(--ok)}
+.sched{display:grid;gap:.5rem;margin-top:.3rem}
+.sc{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;padding:.65rem .8rem;border:1px solid var(--bd);border-radius:12px;background:var(--bg);font-size:.88rem;align-items:center}
+.sc b{font-weight:600}.sc small{color:var(--mut)}.sc .iv{font:700 .8rem 'Public Sans',sans-serif;color:var(--pr);background:var(--pr2);padding:.15rem .6rem;border-radius:99px;grid-row:span 2}
+.vlist{display:grid;gap:.7rem}
+.vc{display:grid;grid-template-columns:auto 1fr auto;gap:.9rem;align-items:center;padding:.85rem 1rem;border:1px solid var(--bd);border-left:4px solid var(--vcol,var(--pr));border-radius:14px;background:var(--card);transition:box-shadow .2s,transform .2s}
+.vc:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.vc.od{--vcol:var(--bad)}.vc.sn{--vcol:var(--ac)}.vc.nr{--vcol:var(--mut)}
+.vc .vi{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--pr2);color:var(--pr)}
+.vc.od .vi{background:var(--bad2);color:var(--bad)}.vc.sn .vi{background:var(--warn2);color:var(--warn)}.vc.nr .vi{background:var(--bg);color:var(--mut)}
+.vc .vi svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vc b{display:block;line-height:1.25}.vc small{color:var(--mut);font-size:.82rem}
+.vc .vr{text-align:right;display:grid;gap:.25rem;justify-items:end}
+.vc .vbtn{border:1px solid var(--bd);background:var(--card);color:var(--pr);font:600 .8rem 'Public Sans',sans-serif;padding:.3rem .7rem;border-radius:99px;cursor:pointer;transition:background .15s,border-color .15s}
+.vc .vbtn:hover{background:var(--pr2);border-color:var(--pr)}
+.vc .prog{grid-column:2/4;height:6px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:.1rem}.vc .prog i{display:block;height:100%;background:var(--vcol,var(--pr));border-radius:99px}
+.vfilter{display:flex;gap:.35rem;flex-wrap:wrap;margin:.5rem 0 .9rem}
+.vfilter button{border:1px solid var(--bd);background:var(--card);color:var(--mut);font:600 .82rem 'Public Sans',sans-serif;padding:.35rem .85rem;border-radius:99px;cursor:pointer;transition:all .15s}
+.vfilter button[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:var(--card)}
+.vfilter button:hover:not([aria-pressed=true]){border-color:var(--pr);color:var(--pr)}
+.vhist{margin-top:1rem}
+.vhist summary{cursor:pointer;font-weight:600;color:var(--pr);font-size:.9rem}
+
+/* ---- Cross-page polish ---- */
+#an .two{grid-template-columns:minmax(0,.75fr) minmax(0,1.45fr);align-items:start}
+#an td{white-space:normal}
+#an td:last-child{white-space:nowrap}
+@media (max-width:900px){ #an .two{grid-template-columns:1fr}}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--pr),#17a398);color:#fff;font:700 .8rem 'Public Sans',sans-serif;margin-right:.55rem;vertical-align:middle}
+td .mc{font-family:ui-monospace,monospace;font-size:.75rem}
+#bl{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 .2rem}
+#bl label{margin:0!important;padding:.35rem .75rem;border-radius:99px;font-size:.88rem}
+#g1r,#g2r{margin-top:.4rem}
+.banner{display:flex;flex-direction:column}
+#au .card>p{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;color:var(--mut)}
+#aub td:nth-child(3){font-weight:600}
+.kpi{display:flex;flex-direction:column;justify-content:center;min-height:96px}
+
+.feat .fi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--pr2);color:var(--pr);margin-bottom:.8rem}
+.feat .card:nth-child(2) .fi{background:color-mix(in srgb,var(--ac) 22%,transparent);color:#a86f00}
+.feat .card:nth-child(3) .fi{background:var(--ok2);color:var(--ok)}
+.fi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero .chips span{backdrop-filter:blur(4px)}
+.card h3{letter-spacing:-.01em}
+.two{gap:1.2rem}
+.card .btn.g{color:var(--pr)}
+.hero .btn.g{color:#fff}
+th{position:sticky;top:0}
+#home .grid .card{padding:1.3rem 1.4rem}
+#home .grid .card h3{font-size:1.15rem}
+.grid>.kpi b{background:linear-gradient(135deg,var(--tx),var(--pr));-webkit-background-clip:text;background-clip:text;color:transparent}
+.banner small{font-weight:500}
+@media (max-width:900px){.two.tx-g,.two.vx-g{grid-template-columns:1fr}.sticky{position:static}}
+@media (max-width:560px){.cols{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.vc{grid-template-columns:auto 1fr}.vc .vr{grid-column:1/3;grid-auto-flow:column;justify-content:space-between;justify-items:start;text-align:left}.vc .prog{grid-column:1/3}.stat span{max-width:none}}
+@media print{.sticky{position:static}}
+</style>
 </head>
 <body>
 <header><a class="logo" data-t="home"><i>V</i>VetGuard</a>
@@ -214,20 +342,20 @@ h3.sec-t{margin:1.4rem 0 .4rem;font-family:'Public Sans',sans-serif}
 <svg viewBox="0 0 300 300" aria-label="Stylised muzzle print"><g fill="none" stroke="#e8a317" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11">
 <ellipse cx="150" cy="150" rx="135" ry="110"/><ellipse cx="150" cy="150" rx="112" ry="90"/><ellipse cx="150" cy="150" rx="88" ry="70"/><ellipse cx="150" cy="150" rx="64" ry="50"/><ellipse cx="150" cy="150" rx="40" ry="30"/></g>
 <g fill="#3cc4c0"><circle cx="105" cy="145" r="6"/><circle cx="195" cy="145" r="6"/><circle cx="150" cy="190" r="5"/><circle cx="150" cy="105" r="5"/></g></svg></div>
-<div class="grid">
-<div class="card"><h3>Health check</h3><p>Tick the symptoms you see or upload a photo to screen for livestock diseases.</p></div>
-<div class="card"><h3>Withdrawal periods, calculated</h3><p>Each drug, dose and course length sets a release date for milk and meat, with extra margin for unusual use.</p></div>
-<div class="card"><h3>Safe-to-sell checks</h3><p>Check one animal or a whole milk batch before it reaches the chilling centre and the consumer.</p></div></div>
+<div class="grid feat">
+<div class="card"><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><h3>Health check</h3><p>Tick the symptoms you see or upload a photo to screen for livestock diseases.</p></div>
+<div class="card"><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Withdrawal periods, calculated</h3><p>Each drug, dose and course length sets a release date for milk and meat, with extra margin for unusual use.</p></div>
+<div class="card"><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Safe-to-sell checks</h3><p>Check one animal or a whole milk batch before it reaches the chilling centre and the consumer.</p></div></div>
 </section>
 
-<section id="dash"><h1>Dashboard</h1>
+<section id="dash"><div class="pg-head"><div><h1>Dashboard</h1><p>Herd-wide view of antibiotic use, milk safety and registered animals.</p></div></div>
 <div class="grid" id="kpis"></div>
-<div class="card wrap" style="margin-top:1rem"><h3>Antimicrobial use limits</h3><p class="note" id="amul"></p>
+<div class="card wrap" style="margin-top:1rem"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></span><h3>Antimicrobial use limits</h3></div><p class="note" id="amul"></p>
 <table><thead><tr><th>Farm</th><th>Animals</th><th>Treatment days</th><th>Days per animal</th><th>Status</th></tr></thead><tbody id="amuf"></tbody></table>
 <table style="margin-top:1rem"><thead><tr><th>Animal</th><th>Courses</th><th>Days</th><th>Status</th><th>Reason</th></tr></thead><tbody id="amua"></tbody></table></div>
-<div class="two"><div class="card"><h3>Antibiotic courses by drug</h3><canvas id="c1" height="200"></canvas></div>
-<div class="card"><h3>Milk status across herd</h3><canvas id="c2" height="200"></canvas></div></div>
-<div class="card wrap" style="margin-top:1rem"><h3>Animal registry</h3><p><a class="btn g" href="/export/treatments.csv">Download treatments (CSV)</a> <a class="btn g" href="/export/amu.csv">Download AMU report (CSV)</a></p><table><thead><tr><th>Tag</th><th>Name</th><th>Breed</th><th>Farm</th><th>Milk</th><th>Meat</th></tr></thead><tbody id="reg"></tbody></table></div></section>
+<div class="two"><div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10M12 21V4M19 21v-7"/></svg></span><h3>Antibiotic courses by drug</h3></div><canvas id="c1" height="200"></canvas></div>
+<div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><h3>Milk status across herd</h3></div><canvas id="c2" height="200"></canvas></div></div>
+<div class="card wrap" style="margin-top:1rem"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><h3>Animal registry</h3></div><p style="margin:.6rem 0 .8rem"><a class="btn g" href="/export/treatments.csv">Download treatments (CSV)</a> <a class="btn g" href="/export/amu.csv">Download AMU report (CSV)</a></p><table><thead><tr><th>Tag</th><th>Name</th><th>Breed</th><th>Farm</th><th>Milk</th><th>Meat</th></tr></thead><tbody id="reg"></tbody></table></div></section>
 
 <section id="hc">
 <div class="hc-head"><div><h1>Health check</h1><p>Screen an animal from a photo, from symptoms, or both together. Results rank the likely conditions and say how urgently to act.</p></div>
@@ -259,12 +387,11 @@ h3.sec-t{margin:1.4rem 0 .4rem;font-family:'Public Sans',sans-serif}
 </div>
 </div>
 
-<div class="hc-result"><div class="card" id="hcr" aria-live="polite"></div>
-<details class="card abt" id="hcabout"></details></div>
+<div class="hc-result"><div class="card" id="hcr" aria-live="polite"></div></div>
 </div></section>
 
-<section id="an"><h1>Animals</h1>
-<div class="two"><div class="card"><h3>Add or edit an animal</h3>
+<section id="an"><div class="pg-head"><div><h1>Animals</h1><p>Register animals and keep their identity details accurate. Every treatment and test links back to a tag.</p></div><div class="stats" id="anstats"></div></div>
+<div class="two"><div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><h3 id="aformt">Add or edit an animal</h3></div>
 <form id="aform"><label for="ai">Tag ID</label><input type="text" id="ai" placeholder="IN-MH-0301" required>
 <label for="aname">Name</label><input type="text" id="aname" required>
 <label for="abreed">Breed</label><input type="text" id="abreed" required>
@@ -272,49 +399,60 @@ h3.sec-t{margin:1.4rem 0 .4rem;font-family:'Public Sans',sans-serif}
 <label for="atag">Pashu Aadhaar or ear tag number (optional)</label><input type="text" id="atag" maxlength="20">
 <div class="row"><button class="btn" type="submit">Save animal</button><button class="btn g" type="button" id="acancel">Clear</button></div></form>
 <p class="note" id="amsg"></p></div>
-<div class="card wrap"><h3>All animals</h3><table><thead><tr><th>Tag</th><th>Name</th><th>Breed</th><th>Farm</th><th>National ID</th><th></th></tr></thead><tbody id="anb"></tbody></table></div></div></section>
-<section id="tx"><h1>Treatments</h1>
-<div class="two"><div class="card"><h3>Log an antibiotic treatment</h3>
+<div class="card wrap"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><h3>All animals</h3></div><div class="srch" style="margin:.6rem 0 .5rem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input type="text" id="anq" placeholder="Search by name, tag, breed or farm" aria-label="Search animals" autocomplete="off"></div><table><thead><tr><th>Tag</th><th>Name</th><th>Breed</th><th>Farm</th><th>National ID</th><th></th></tr></thead><tbody id="anb"></tbody></table></div></div></section>
+<section id="tx">
+<div class="pg-head"><div><h1>Treatments</h1><p>Log every antibiotic course. VetGuard turns each drug, dose and course length into milk and meat release dates.</p></div>
+<div class="stats" id="txstats"></div></div>
+<div class="two tx-g"><div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5a4.2 4.2 0 0 1 6 6l-7 7a4.2 4.2 0 0 1-6-6zM8 8l6 6"/></svg></span><h3>Log an antibiotic treatment</h3></div><p class="sub">Choose the animal and drug, then confirm the dose. The preview updates as you type.</p>
 <form id="tf">
-<label for="ta">Animal</label><select id="ta"></select>
-<label for="td">Drug</label><select id="td"></select>
-<label for="to">Dose (mg per kg body weight)</label><input type="number" id="to" min="0" step="0.5" value="10" required>
-<label for="tn">Course length (days)</label><input type="number" id="tn" min="1" max="14" value="3" required>
-<label for="tfm">FARAD or vet milk interval, hours (optional)</label><input type="number" id="tfm" min="0" max="8760" value="0">
-<label for="tfe">FARAD or vet meat interval, days (optional)</label><input type="number" id="tfe" min="0" max="365" value="0">
-<label for="tw">Justification if over the AMU limit (optional)</label><input type="text" id="tw" maxlength="200">
-<label for="tv">Veterinarian</label><input type="text" id="tv" placeholder="Dr. name" required>
-<div class="row"><button class="btn" type="submit">Save treatment</button></div></form>
-<p class="note">Withdrawal times below are illustrative demo values. Use the approved drug label, current FSSAI limits and a veterinarian's judgement for real decisions.</p></div>
-<div class="card" id="calc"><h3>Withdrawal preview</h3><p>Select a drug to see its label withdrawal times.</p></div></div>
-<div class="card wrap" style="margin-top:1rem"><h3>Treatment history</h3><table><thead><tr><th>Animal</th><th>Drug</th><th>Dose</th><th>Days</th><th>Vet</th><th>Milk release</th><th>Meat release</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+<fieldset class="fs"><legend data-n="1">Animal and drug</legend>
+<div class="cols"><div><label for="ta">Animal</label><select id="ta"></select></div><div><label for="td">Drug</label><select id="td"></select></div></div></fieldset>
+<fieldset class="fs"><legend data-n="2">Dose and course</legend>
+<div class="cols"><div><label for="to">Dose (mg per kg body weight)</label><input type="number" id="to" min="0" step="0.5" value="10" required></div>
+<div><label for="tn">Course length (days)</label><input type="number" id="tn" min="1" max="14" value="3" required></div></div></fieldset>
+<fieldset class="fs"><legend data-n="3">Prescriber</legend>
+<label for="tv">Veterinarian</label><input type="text" id="tv" placeholder="Dr. name" required></fieldset>
+<div id="twbox" hidden><div class="al warn" style="margin-top:1rem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.01"/></svg><span id="twwhy"></span></div><label for="tw">Justification</label><input type="text" id="tw" maxlength="200" placeholder="Why is this course needed?"></div>
+<div class="row"><button class="btn full" type="submit">Save treatment</button></div>
+<div class="fm" id="tmsg" role="status" aria-live="polite"></div></form></div>
+<div class="sticky"><div class="card" id="calc"><p class="sub">Select a drug to see its label withdrawal times.</p></div></div></div>
+<div class="card wrap" style="margin-top:1.2rem"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></span><h3>Treatment history</h3></div><table><thead><tr><th>Animal</th><th>Drug</th><th>Dose</th><th>Days</th><th>Vet</th><th>Milk release</th><th>Meat release</th></tr></thead><tbody id="tb"></tbody></table></div></section>
 
-<section id="rt"><h1>Residue tests</h1><div class="two"><div class="card"><h3>Record a rapid or lab test</h3>
+<section id="rt"><div class="pg-head"><div><h1>Residue tests</h1><p>Record rapid strips and lab results. A positive result blocks sale until a later negative test.</p></div><div class="stats" id="rtstats"></div></div><div class="two tx-g"><div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/></svg></span><h3>Record a rapid or lab test</h3></div>
 <form id="rform"><label for="ra">Animal</label><select id="ra"></select>
 <label for="rp">Sample</label><select id="rp"><option value="milk">Milk</option><option value="meat">Meat</option></select>
 <label for="rk">Test kit or method</label><select id="rk"><option>Beta-lactam rapid strip</option><option>Tetracycline rapid strip</option><option>Multi-residue rapid strip</option><option>Laboratory test</option></select>
 <label for="rr">Result</label><select id="rr"><option value="neg">Negative</option><option value="pos">Positive</option></select>
 <label for="rb">Tested by</label><input type="text" id="rb" required>
 <label for="rn">Note (optional)</label><input type="text" id="rn" maxlength="200">
-<div class="row"><button class="btn" type="submit">Save result</button></div></form>
-<p class="note">A positive result blocks that product until a later negative test. A negative result does not shorten the withdrawal period.</p></div>
-<div class="card wrap"><h3>Test history</h3><table><thead><tr><th>Animal</th><th>Sample</th><th>Method</th><th>Result</th><th>By</th><th>When</th></tr></thead><tbody id="rtb"></tbody></table></div></div></section>
-<section id="vx"><h1>Vaccination</h1><div class="two"><div class="card"><h3>Record a vaccination</h3>
-<form id="vform"><label for="va">Animal</label><select id="va"></select>
-<label for="vv">Vaccine</label><select id="vv"></select>
-<label for="vd">Date given</label><input type="date" id="vd" required>
-<label for="vb">Given by</label><input type="text" id="vb" required>
-<div class="row"><button class="btn" type="submit">Save vaccination</button></div></form>
-<p class="note">Intervals are typical schedules (set in data/reference.json). Confirm with your veterinarian and the local programme.</p></div>
-<div class="card wrap"><h3>Due and overdue</h3><table><thead><tr><th>Animal</th><th>Vaccine</th><th>Last given</th><th>Next due</th><th>Status</th></tr></thead><tbody id="vtb"></tbody></table></div></div></section>
-<section id="au"><h1>Audit log</h1><div class="card wrap"><p id="aust"></p><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="aub"></tbody></table></div></section>
-<section id="gate"><h1>Market check</h1>
-<div class="two"><div class="card"><h3>Single animal</h3>
+<div class="row"><button class="btn full" type="submit">Save result</button></div></form>
+<div class="al" style="margin-top:1rem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><span>A negative result does not shorten the withdrawal period.</span></div></div>
+<div class="card wrap"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></span><h3>Test history</h3></div><table><thead><tr><th>Animal</th><th>Sample</th><th>Method</th><th>Result</th><th>By</th><th>When</th></tr></thead><tbody id="rtb"></tbody></table></div></div></section>
+<section id="vx">
+<div class="pg-head"><div><h1>Vaccination</h1><p>Keep every animal on schedule. Overdue and upcoming doses are listed first so nothing is missed.</p></div></div>
+<div class="vx-sum" id="vxsum"></div>
+<div class="two vx-g"><div class="sticky"><div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 2 4 4M17 7l3-3M19 9l-8.7 8.7a2.8 2.8 0 0 1-4 0l-.9-.9a2.8 2.8 0 0 1 0-4L14 4M2 22l4-4M7.5 13.5 10 16M10.5 10.5 13 13"/></svg></span><h3>Record a vaccination</h3></div><p class="sub">Entering a dose resets that animal's schedule for the vaccine.</p>
+<form id="vform">
+<fieldset class="fs"><legend data-n="1">Animal and vaccine</legend>
+<div class="cols"><div><label for="va">Animal</label><select id="va"></select></div><div><label for="vv">Vaccine</label><select id="vv"></select></div></div></fieldset>
+<fieldset class="fs"><legend data-n="2">Details</legend>
+<div class="cols"><div><label for="vd">Date given</label><input type="date" id="vd" required></div><div><label for="vb">Given by</label><input type="text" id="vb" required placeholder="Dr. or handler name"></div></div>
+<p class="hint" id="vnext"></p></fieldset>
+<div class="row"><button class="btn full" type="submit">Save vaccination</button></div>
+<div class="fm" id="vmsg" role="status" aria-live="polite"></div></form>
+<div class="sec-t">Typical schedule</div><div class="sched" id="vsched"></div></div></div>
+<div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h3>Due and overdue</h3></div>
+<div class="vfilter" id="vfil" role="group" aria-label="Filter"><button type="button" data-vf="all" aria-pressed="true">All</button><button type="button" data-vf="od" aria-pressed="false">Overdue</button><button type="button" data-vf="sn" aria-pressed="false">Due soon</button><button type="button" data-vf="nr" aria-pressed="false">Not recorded</button></div>
+<div class="vlist" id="vtb"></div>
+<details class="vhist"><summary>Recent vaccinations</summary><div class="wrap"><table><thead><tr><th>Animal</th><th>Vaccine</th><th>Date</th><th>By</th></tr></thead><tbody id="vhb"></tbody></table></div></details></div></div></section>
+<section id="au"><div class="pg-head"><div><h1>Audit log</h1><p>A tamper-evident record of every change. Each entry is hash-linked to the one before it.</p></div></div><div class="card wrap"><p id="aust"></p><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="aub"></tbody></table></div></section>
+<section id="gate"><div class="pg-head"><div><h1>Market check</h1><p>Confirm milk or meat is safe to sell, and issue a verifiable certificate.</p></div></div>
+<div class="two"><div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Single animal</h3></div>
 <label for="ga">Animal</label><select id="ga"></select>
 <label for="gp">Product</label><select id="gp"><option value="milk">Milk</option><option value="meat">Meat</option></select>
-<div class="row"><button class="btn" id="g1">Check now</button></div><div id="g1r"></div></div>
-<div class="card"><h3>Milk batch</h3><p>Tick the animals whose milk is in this batch.</p><div id="bl"></div>
-<div class="row"><button class="btn" id="g2">Check batch</button></div><div id="g2r"></div></div></div></section>
+<div class="row"><button class="btn full" id="g1">Check now</button></div><div id="g1r"></div></div>
+<div class="card"><div class="ct"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><h3>Milk batch</h3></div><p class="sub">Tick the animals whose milk is in this batch.</p><div id="bl"></div>
+<div class="row"><button class="btn full" id="g2">Check batch</button></div><div id="g2r"></div></div></div></section>
 
 </main>
 <script>
@@ -333,7 +471,8 @@ function render(){
 const S=A.map(a=>({a,r:calc(a.id)})),bm=S.filter(x=>!x.r.mOk).length,be=S.filter(x=>!x.r.eOk).length;
 $('#kpis').innerHTML=[[A.length,'Animals registered'],[bm,'Animals with milk blocked'],[be,'Animals with meat blocked'],[T.length,'Treatments logged']].map(k=>'<div class="card kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>').join('');
 $('#reg').innerHTML=S.map(x=>'<tr><td>'+esc(x.a.id)+'</td><td>'+esc(x.a.nm)+'</td><td>'+esc(x.a.br)+'</td><td>'+esc(x.a.f)+'</td><td>'+pill(x.r,'milk')+'</td><td>'+pill(x.r,'meat')+'</td></tr>').join('');
-$('#tb').innerHTML=T.slice().sort((a,b)=>b.s-a.s).map(t=>{const r=calc(t.a);return '<tr><td>'+esc(an(t.a)?.nm||t.a)+'</td><td>'+DR[t.d].n+'</td><td>'+t.o+' mg/kg</td><td>'+t.n+'</td><td>'+esc(t.v)+'</td><td>'+rel(r,'milk')+'</td><td>'+rel(r,'meat')+'</td></tr>'}).join('');
+$('#tb').innerHTML=T.slice().sort((a,b)=>b.s-a.s).map(t=>{const r=calc(t.a),d=DR[t.d],rl=(k)=>{const c=r.ban?'b':r['pos_'+k]?'b':(k==='milk'?r.mOk:r.eOk)?'g':'';return '<div class="rl '+c+'">'+rel(r,k)+(c===''?'<small>'+left(r[k])+' left</small>':'')+'</div>'};return '<tr><td>'+esc(an(t.a)?.nm||t.a)+'<div class="mut" style="font-size:.78rem">'+fd(t.s)+'</div></td><td><span class="dn" style="--dc:'+dcol(t.d)+'">'+esc(d.n)+'</span></td><td>'+t.o+' mg/kg</td><td>'+t.n+'</td><td>'+esc(t.v)+'</td><td>'+rl('milk')+'</td><td>'+rl('meat')+'</td></tr>'}).join('')||'<tr><td colspan="7"><div class="empty"><b>No treatments logged yet</b>Saved courses and their release dates will appear here.</div></td></tr>';
+$('#txstats').innerHTML=[['',SI.syr,T.length,'Courses logged'],['bad',SI.clock,bm,'Milk on hold'],['warn',SI.clock,be,'Meat on hold']].map(x=>'<div class="stat '+x[0]+'"><i>'+x[1]+'</i><b>'+x[2]+'</b><span>'+x[3]+'</span></div>').join('');
 ch.forEach(c=>c.destroy());ch=[];
 if(window.Chart){const cnt={};T.forEach(t=>cnt[DR[t.d].n]=(cnt[DR[t.d].n]||0)+1);
 ch.push(new Chart($('#c1'),{type:'bar',data:{labels:Object.keys(cnt),datasets:[{data:Object.values(cnt),backgroundColor:'#0e7c7b'}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}));
@@ -343,31 +482,79 @@ const opts=A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nm)+' ('+esc(a.id)+')
 $('#td').innerHTML=Object.keys(DR).map(k=>'<option value="'+k+'">'+DR[k].n+'</option>').join('');
 if(!$('#bl').innerHTML)$('#bl').innerHTML=A.map(a=>'<label style="font-weight:400;margin:.2rem 0"><input type="checkbox" value="'+esc(a.id)+'" checked> '+esc(a.nm)+'</label>').join('');
 drug()}
-function drug(){const d=DR[$('#td').value];$('#calc').innerHTML='<h3>Withdrawal preview</h3>'+(d.ban?'<p><b>'+d.n+'</b> must not be used in food-producing animals. Saving it permanently blocks the animal and raises an alert.</p>':'<p><b>'+d.n+'</b></p><p>Milk: '+d.m+' hours after last dose</p><p>Meat: '+d.e+' days after last dose</p><p>Reference MRL: milk '+(d.mm||'n/a')+', meat '+(d.me||'n/a')+' ug/kg. Source: '+esc(d.src)+'</p><p>Label dose: '+d.dose+' mg/kg, up to '+d.md+' days. Higher doses, longer courses and repeats widen the period automatically.</p>')}
+const SV=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+const SI={warn:SV('<path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.01"/>'),ok:SV('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>'),info:SV('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>'),ban:SV('<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>'),pill:SV('<path d="M10.5 3.5a4.2 4.2 0 0 1 6 6l-7 7a4.2 4.2 0 0 1-6-6zM8 8l6 6"/>'),syr:SV('<path d="m18 2 4 4M17 7l3-3M19 9l-8.7 8.7a2.8 2.8 0 0 1-4 0l-.9-.9a2.8 2.8 0 0 1 0-4L14 4M2 22l4-4M7.5 13.5 10 16M10.5 10.5 13 13"/>'),cal:SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),shield:SV('<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>'),list2:SV('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),flask:SV('<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/>')};
+const DCOL=['#0e7c7b','#e8a317','#6c5ce7','#d6457a','#2f80ed','#1b7f4b','#c0392b'];
+const dcol=k=>DCOL[Math.max(0,Object.keys(DR).indexOf(k))%DCOL.length];
+function drug(){const k=$('#td').value,d=DR[k];if(!d)return;
+if(d.ban){$('#calc').innerHTML='<div class="dp-top"><div class="dp-ic" style="background:var(--bad)">'+SI.ban+'</div><div><h3>'+esc(d.n)+'</h3><small>Not permitted in food animals</small></div></div><div class="ban-box">'+SI.warn+'<div><b>Prohibited drug</b><span>This drug must not be used in food-producing animals. Saving it permanently blocks the animal from sale and raises an alert.</span></div></div>'+(d.src?'<p class="src">'+esc(d.src)+'</p>':'');return}
+const o=+$('#to').value||0,n=+$('#tn').value||0,over=o>d.dose,long=n>d.md,lim=d.dose*2,w=Math.min(100,o/lim*100);
+let mh=d.m,eh=d.e;if(over){mh*=1.5;eh*=1.5}if(long){mh*=1.25;eh*=1.25}mh=Math.ceil(mh);eh=Math.ceil(eh);
+const adj=over||long,al=[];
+if(over)al.push(['warn','Dose is above the label dose of '+d.dose+' mg/kg. Withdrawal is extended by 50%.']);
+if(long)al.push(['warn','Course is longer than the label maximum of '+d.md+' days. Withdrawal is extended by 25%.']);
+if(!al.length)al.push(['ok','Dose and course are within the label. Standard withdrawal applies.']);
+const mt=mh>=48?Math.ceil(mh/24):mh;
+$('#calc').innerHTML='<div class="dp-top"><div class="dp-ic" style="background:linear-gradient(135deg,'+dcol(k)+',color-mix(in srgb,'+dcol(k)+' 60%,#000))">'+SI.pill+'</div><div><h3>'+esc(d.n)+'</h3><small>Withdrawal preview</small></div></div>'
++'<div class="tiles"><div class="tile"><small>Milk</small><b>'+mh+'<em>hours</em></b><span>'+(mh>=48?'about '+Math.ceil(mh/24)+' days':'after the last dose')+(adj?' (adjusted)':'')+'</span></div>'
++'<div class="tile meat"><small>Meat</small><b>'+eh+'<em>days</em></b><span>after the last dose'+(adj?' (adjusted)':'')+'</span></div></div>'
++'<div class="gauge"><div class="gauge-h"><span>Dose entered: '+o+' mg/kg</span><span>Label '+d.dose+' mg/kg</span></div><div class="gtrack" style="--lim:50%"><i class="'+(over?(o>d.dose*1.5?'xx':'hi'):'')+'" style="width:'+w+'%"></i><u title="Label dose"></u></div>'
++'<div class="gauge-h" style="margin-top:.8rem"><span>Course: '+n+' day'+(n===1?'':'s')+'</span><span>Label up to '+d.md+' days</span></div><div class="gtrack" style="--lim:'+Math.min(100,d.md/Math.max(d.md*2,n)*100)+'%"><i class="'+(long?'hi':'')+'" style="width:'+Math.min(100,n/Math.max(d.md*2,n)*100)+'%"></i><u title="Label maximum"></u></div></div>'
++'<div class="alerts">'+al.map(a=>'<div class="al '+(a[0]==='warn'?'warn':a[0]==='ok'?'ok':'')+'">'+SI[a[0]==='ok'?'ok':a[0]==='warn'?'warn':'info']+'<span>'+esc(a[1])+'</span></div>').join('')+'</div>'
++'<div class="meta"><span class="mc">MRL milk '+(d.mm||'n/a')+' ug/kg</span><span class="mc">MRL meat '+(d.me||'n/a')+' ug/kg</span></div>'
++(d.src?'<p class="src">Source: '+esc(d.src)+'</p>':'')}
+['#to','#tn'].forEach(i=>$(i).addEventListener('input',drug));
 function show(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));scrollTo(0,0);if(t==='dash')render();if(t==='au')loadAudit()}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-t]');if(a){e.preventDefault();show(a.dataset.t)}});
 $('#td').onchange=drug;
-$('#tf').onsubmit=async e=>{e.preventDefault();const b={a:$('#ta').value,d:$('#td').value,o:+$('#to').value,n:+$('#tn').value,v:$('#tv').value.trim(),fm:+$('#tfm').value||0,fe:+$('#tfe').value||0,why:$('#tw').value};const r=await fetch('/api/treatments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok){alert((await r.json()).error||'Could not save');return}await load();$('#tv').value=''};
+$('#tf').onsubmit=async e=>{e.preventDefault();const m=$('#tmsg'),btn=e.submitter||$('#tf button[type=submit]'),b={a:$('#ta').value,d:$('#td').value,o:+$('#to').value,n:+$('#tn').value,v:$('#tv').value.trim(),why:$('#tw').value};
+m.className='fm';m.textContent='Saving…';btn.disabled=true;
+try{const r=await fetch('/api/treatments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+if(!r.ok){const er=(await r.json()).error||'Could not save';if(r.status===409){$('#twbox').hidden=false;$('#twwhy').textContent=er;$('#tw').focus();m.className='fm';m.textContent='Add a justification above, then save again.'}else{m.className='fm err';m.textContent=er}return}
+await load();$('#tv').value='';$('#tw').value='';$('#twbox').hidden=true;m.className='fm ok';m.textContent='Treatment saved. Release dates updated below.'}
+catch(x){m.className='fm err';m.textContent='Connection problem. Try again.'}finally{btn.disabled=false}};
 $('#g1').onclick=()=>{const a=an($('#ga').value),k=$('#gp').value,r=calc(a.id),ok=r.ban?false:k==='milk'?r.mOk:r.eOk;
 $('#g1r').innerHTML='<div class="banner '+(ok?'ok':'bad')+'">'+(ok?'Safe to sell':'Blocked')+'<small>'+esc(a.nm)+', '+k+': '+(r.ban?'prohibited drug on record':ok?'withdrawal period complete':r['pos_'+k]?'positive residue test, retest needed':'release in '+left(r[k]))+'</small></div>'+(ok?'<p><button class="btn" data-cert="'+esc(a.id)+'" data-prod="'+k+'">Issue certificate</button></p>':'')};
 $('#g2').onclick=()=>{const ids=[...document.querySelectorAll('#bl input:checked')].map(x=>x.value),bad=ids.map(an).filter(a=>!calc(a.id).mOk);
 $('#g2r').innerHTML=ids.length?'<div class="banner '+(bad.length?'bad':'ok')+'">'+(bad.length?'Batch blocked':'Batch cleared')+'<small>'+(bad.length?'Remove milk from: '+esc(bad.map(a=>a.nm).join(', ')):ids.length+' animals checked, all clear')+'</small></div>'+(bad.length?'':'<p><button class="btn" data-cert="'+ids.join(',')+'" data-prod="milk">Issue certificate</button></p>'):'<p class="note">Tick at least one animal.</p>'};
 let VC=[],VX={};
-function renderVax(){const s=$('#va'),v=s.value;s.innerHTML=A.map(a=>'<option value="'+a.id+'">'+esc(a.nm)+' ('+a.id+')</option>').join('');if(v)s.value=v;
+let VF='all',VALL=false;
+function renderVax(){const s=$('#va'),v=s.value;s.innerHTML=A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nm)+' ('+esc(a.id)+')</option>').join('');if(v)s.value=v;
 if(!$('#vv').innerHTML)$('#vv').innerHTML=Object.keys(VX).map(k=>'<option value="'+k+'">'+esc(VX[k].n)+'</option>').join('');
 if(!$('#vd').value)$('#vd').value=new Date().toISOString().slice(0,10);
-const now=Date.now(),M=30.44*864e5,rows=[],dt=x=>new Date(x).toLocaleDateString('en-IN');
-A.forEach(a=>Object.keys(VX).forEach(k=>{const l=VC.filter(x=>x.a===a.id&&x.vac===k).sort((p,q)=>q.s-p.s)[0],m=VX[k].months;let st,o;
-if(!l){if(!m)return;st='<span class="p n">Not recorded</span>';o=1}else if(!m)return;else{const due=l.s+m*M;if(due<now){st='<span class="p bad">Overdue</span>';o=0}else if(due-now<30*864e5){st='<span class="p n">Due within 30 days</span>';o=2}else return}
-rows.push([o,'<tr><td>'+esc(a.nm)+'</td><td>'+esc(VX[k].n)+'</td><td>'+(l?dt(l.s):'-')+'</td><td>'+(l?dt(l.s+m*M):'-')+'</td><td>'+st+'</td></tr>'])}));
-$('#vtb').innerHTML=rows.sort((p,q)=>p[0]-q[0]).map(x=>x[1]).join('')||'<tr><td colspan="5">All vaccinations are up to date.</td></tr>'}
-$('#vform').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/vaccinations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:$('#va').value,vac:$('#vv').value,s:new Date($('#vd').value+'T12:00:00').getTime(),by:$('#vb').value})});
-if(!r.ok){alert((await r.json()).error||'Could not save');return}$('#vb').value='';await load()};
+const now=Date.now(),M=30.44*864e5,rows=[],dt=x=>new Date(x).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),cnt={od:0,sn:0,nr:0};
+let tot=0,okc=0;
+A.forEach(a=>Object.keys(VX).forEach(k=>{const m=VX[k].months;if(!m)return;tot++;const l=VC.filter(x=>x.a===a.id&&x.vac===k).sort((p,q)=>q.s-p.s)[0];let c,o,badge,sub,pr=0,act='Record dose';
+if(!l){c='nr';o=2;cnt.nr++;badge='<span class="p n">Not recorded</span>';sub='No dose on record'}
+else{const due=l.s+m*M,dl=Math.round((due-now)/864e5);pr=Math.max(0,Math.min(100,(now-l.s)/(m*M)*100));
+if(due<now){c='od';o=0;cnt.od++;badge='<span class="p bad">Overdue</span>';sub='Was due '+dt(due)+' ('+Math.abs(dl)+' day'+(Math.abs(dl)===1?'':'s')+' ago)'}
+else if(due-now<30*864e5){c='sn';o=1;cnt.sn++;badge='<span class="p n">Due in '+dl+' day'+(dl===1?'':'s')+'</span>';sub='Next due '+dt(due)+' · last '+dt(l.s);act='Record dose'}
+else{okc++;return}}
+rows.push([o,c,'<div class="vc '+c+'"><div class="vi">'+SI.syr+'</div><div><b>'+esc(VX[k].n)+'</b><small>'+esc(a.nm)+' · '+esc(a.id)+'</small><br><small>'+esc(sub)+'</small></div><div class="vr">'+badge+'<button type="button" class="vbtn" data-vpick="'+esc(a.id)+'|'+k+'">'+act+'</button></div>'+(l?'<div class="prog" aria-hidden="true"><i style="width:'+pr.toFixed(0)+'%"></i></div>':'')+'</div>'])}));
+const sm=[['bad',SI.warn,cnt.od,'Overdue'],['warn',SI.clock,cnt.sn,'Due within 30 days'],['',SI.info,cnt.nr,'Not recorded'],['ok',SI.shield,okc,'Up to date']];
+$('#vxsum').innerHTML=sm.map(x=>'<div class="vs '+x[0]+'"><i>'+x[1]+'</i><div><b>'+x[2]+'</b><span>'+x[3]+'</span></div></div>').join('');
+document.querySelectorAll('#vfil button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vf===VF)));
+const fl=rows.filter(r=>VF==='all'||r[1]===VF).sort((p,q)=>p[0]-q[0]),CAP=8,list=fl.slice(0,VALL?fl.length:CAP).map(x=>x[2]).join('')+(fl.length>CAP?'<button type="button" class="btn g sm" data-vmore style="justify-self:center">'+(VALL?'Show fewer':'Show all '+fl.length)+'</button>':'');
+$('#vtb').innerHTML=list||'<div class="empty"><b>'+(rows.length?'Nothing in this view':'All vaccinations are up to date')+'</b>'+(rows.length?'Try another filter.':'Nothing is due in the next 30 days.')+'</div>';
+$('#vsched').innerHTML=Object.keys(VX).map(k=>'<div class="sc"><b>'+esc(VX[k].n)+'</b><span class="iv">'+(VX[k].months?(VX[k].months===12?'Yearly':'Every '+VX[k].months+' months'):'Once')+'</span><small>'+(VX[k].months?'Repeat every '+VX[k].months+' months':'Single dose, no repeat')+'</small></div>').join('');
+$('#vhb').innerHTML=VC.slice().sort((p,q)=>q.s-p.s).slice(0,12).map(x=>'<tr><td>'+esc(an(x.a)?.nm||x.a)+'</td><td>'+esc(VX[x.vac]?.n||x.vac)+'</td><td>'+dt(x.s)+'</td><td>'+esc(x.who)+'</td></tr>').join('')||'<tr><td colspan="4">No vaccinations recorded yet.</td></tr>';
+nextHint()}
+function nextHint(){const k=$('#vv').value,m=VX[k]&&VX[k].months,d=$('#vd').value;$('#vnext').textContent=!m?'One-time vaccine. No repeat dose is scheduled.':d?'Next dose will be due about '+new Date(new Date(d+'T12:00:00').getTime()+m*30.44*864e5).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'.':''}
+$('#vv').addEventListener('change',nextHint);$('#vd').addEventListener('input',nextHint);
+document.addEventListener('click',e=>{let b=e.target.closest('[data-vf]');if(b){VF=b.dataset.vf;VALL=false;renderVax();return}
+if(e.target.closest('[data-vmore]')){VALL=!VALL;renderVax();return}
+b=e.target.closest('[data-vpick]');if(b){const[a,k]=b.dataset.vpick.split('|');$('#va').value=a;$('#vv').value=k;nextHint();$('#vform').scrollIntoView({behavior:'smooth',block:'center'});$('#vb').focus({preventScroll:true})}});
+$('#vform').onsubmit=async e=>{e.preventDefault();const m=$('#vmsg'),btn=e.submitter||$('#vform button[type=submit]');m.className='fm';m.textContent='Saving…';btn.disabled=true;
+try{const r=await fetch('/api/vaccinations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:$('#va').value,vac:$('#vv').value,s:new Date($('#vd').value+'T12:00:00').getTime(),by:$('#vb').value})});
+if(!r.ok){m.className='fm err';m.textContent=(await r.json()).error||'Could not save';return}
+$('#vb').value='';await load();m.className='fm ok';m.textContent='Vaccination saved. Schedule updated.'}
+catch(x){m.className='fm err';m.textContent='Connection problem. Try again.'}finally{btn.disabled=false}};
 async function loadAudit(){const j=await(await fetch('/api/audit')).json();
 $('#aust').innerHTML=(j.intact?'<span class="p ok">Chain intact</span>':'<span class="p bad">Chain broken: records were altered</span>')+' '+j.total+' records, newest first. Each record is linked to the previous one by a hash.';
 $('#aub').innerHTML=j.rows.map(r=>'<tr><td>'+fd(r.s)+'</td><td>'+esc(r.who)+'</td><td>'+esc(r.act)+'</td><td>'+esc(r.det)+'</td></tr>').join('')}
 let TS=[],MI={},IMI={};
 function renderTests(){const s=$('#ra'),v=s.value;s.innerHTML=A.map(a=>'<option value="'+a.id+'">'+esc(a.nm)+' ('+a.id+')</option>').join('');if(v)s.value=v;
+$('#rtstats').innerHTML=[['',SI.flask,TS.length,'Tests recorded'],['bad',SI.warn,TS.filter(t=>t.res==='pos').length,'Positive'],['ok',SI.ok,TS.filter(t=>t.res!=='pos').length,'Negative']].map(x=>'<div class="stat '+x[0]+'"><i>'+x[1]+'</i><b>'+x[2]+'</b><span>'+x[3]+'</span></div>').join('');
 $('#rtb').innerHTML=TS.slice().sort((a,b)=>b.s-a.s).map(t=>'<tr><td>'+esc(an(t.a)?.nm||t.a)+'</td><td>'+t.p+'</td><td>'+esc(t.kit)+'</td><td><span class="p '+(t.res==='pos'?'bad">Positive':'ok">Negative')+'</span></td><td>'+esc(t.who)+'</td><td>'+fd(t.s)+'</td></tr>').join('')||'<tr><td colspan="6">No tests recorded yet.</td></tr>'}
 $('#rform').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/tests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:$('#ra').value,p:$('#rp').value,kit:$('#rk').value,res:$('#rr').value,by:$('#rb').value,note:$('#rn').value})});
 if(!r.ok){alert((await r.json()).error||'Could not save');return}$('#rb').value='';$('#rn').value='';await load()};
@@ -407,12 +594,9 @@ document.querySelectorAll('#hcs details').forEach(d=>{const n=d.querySelectorAll
 const c=$('#hcsc');c.hidden=!ids.length;c.textContent=ids.length;
 $('#hcgo').textContent=ids.length?'Predict likely diseases ('+ids.length+')':'Predict likely diseases';
 $('#hcwslab').textContent=ids.length>=2?'Also use the '+ids.length+' ticked symptoms':'Also use ticked symptoms (needs 2 or more)'}
-function aboutHtml(){const m=MI||{},i=IMI||{},tm=i.test_metrics||{},pc=tm.clinical_per_class||{},ud=pc['Mastitis / Udder or teat']||{},bs=m.by_source||{};
-return '<summary>About these models and their limits</summary><div class="abt-b"><div><b>Symptom model</b><p>'+esc(m.diseases||'')+' diseases from '+SY.length+' signs. Cross-validated top-1 '+esc(m.acc)+'%, top-3 '+esc(m.top3)+'%. On real lab-confirmed cases only it is far weaker ('+esc(bs.ideal)+'%), so treat the ranking as a pointer, not a result.</p></div><div><b>Photo model</b><p>'+esc(i.algo||'')+', held-out accuracy '+esc(tm.clinical_acc)+'% across FMD, LSD, udder/teat, healthy and non-cattle photos. Udder/teat F1 '+esc(ud.f1)+'%. One class covers mastitis and teat lesions, so it cannot name the exact udder disease, and about 1 in 8 udder photos with disease can be read as healthy.</p></div><p class="mut">Decision support only, not a diagnosis. A veterinarian decides treatment.</p></div>'}
 function renderHC(){const s=$('#hca'),v=s.value;s.innerHTML='<option value="">General (no animal)</option>'+A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nm)+' ('+esc(a.id)+')</option>').join('');s.value=v;
 if(!$('#hcs').innerHTML){buildSyms();syncSel()}
-if(!$('#hcr').innerHTML)$('#hcr').innerHTML=emptyHtml();
-$('#hcabout').innerHTML=aboutHtml()}
+if(!$('#hcr').innerHTML)$('#hcr').innerHTML=emptyHtml();}
 const PCT=x=>Math.min(99,Math.round(x*100));
 function ring(p){const c=2*Math.PI*34;return '<div class="ring"><svg viewBox="0 0 80 80" width="84" height="84" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="7"/><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(c*p).toFixed(1)+' '+c.toFixed(1)+'"/></svg><b>'+PCT(p)+'%</b></div>'}
 function verdict(o){return '<div class="vd '+o.k+'" role="status">'+(o.p!=null?ring(o.p):'<div class="vic">'+(o.icon||IC.warn)+'</div>')+'<div><div class="kick">'+esc(o.kick)+'</div><h3>'+esc(o.title)+'</h3><p>'+esc(o.sub)+'</p>'+(o.flag?'<span class="flag">'+esc(o.flag)+'</span>':'')+'</div></div>'}
@@ -474,9 +658,12 @@ dz.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
 $('#hcimgclr').onclick=()=>{clearPhoto();$('#hcr').innerHTML=emptyHtml()};
 $('#hcsymclr').onclick=()=>{document.querySelectorAll('#hcs input:checked').forEach(x=>x.checked=false);syncSel()};
 $('#hcimggo').onclick=runImagePrediction;$('#hcgo').onclick=runSymptoms;
-function renderAn(){$('#anb').innerHTML=A.map(a=>'<tr><td>'+esc(a.id)+'</td><td>'+esc(a.nm)+'</td><td>'+esc(a.br)+'</td><td>'+esc(a.f)+'</td><td>'+esc(a.tag||'')+'</td><td><button class="btn g" data-edit="'+esc(a.id)+'">Edit</button></td></tr>').join('')}
-function resetA(){$('#aform').reset();$('#ai').disabled=false}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const a=an(b.dataset.edit);$('#ai').value=a.id;$('#ai').disabled=true;$('#aname').value=a.nm;$('#abreed').value=a.br;$('#afarm').value=a.f;$('#atag').value=a.tag||'';$('#amsg').textContent='Editing '+a.nm;scrollTo(0,0)});
+function renderAn(){const q=($('#anq').value||'').trim().toLowerCase(),L=A.filter(a=>!q||[a.id,a.nm,a.br,a.f,a.tag||''].join(' ').toLowerCase().includes(q));
+$('#anb').innerHTML=L.map(a=>'<tr><td><span class="mc">'+esc(a.id)+'</span></td><td><span class="av">'+esc((a.nm||'?').trim().charAt(0).toUpperCase())+'</span><b>'+esc(a.nm)+'</b></td><td>'+esc(a.br)+'</td><td>'+esc(a.f)+'</td><td>'+(a.tag?esc(a.tag):'<span class="mut">Not set</span>')+'</td><td><button class="btn g sm" style="margin:0" data-edit="'+esc(a.id)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="6"><div class="empty"><b>No animals found</b>Try a different search.</div></td></tr>';
+const farms=new Set(A.map(a=>a.f));$('#anstats').innerHTML=[[SI.list2,A.length,'Animals'],[SI.cal,farms.size,'Farms'],[SI.shield,A.filter(a=>a.tag).length,'With national ID']].map(x=>'<div class="stat"><i>'+x[0]+'</i><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('')}
+$('#anq').addEventListener('input',renderAn);
+function resetA(){$('#aform').reset();$('#ai').disabled=false;$('#aformt').textContent='Add or edit an animal'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const a=an(b.dataset.edit);$('#ai').value=a.id;$('#ai').disabled=true;$('#aname').value=a.nm;$('#abreed').value=a.br;$('#afarm').value=a.f;$('#atag').value=a.tag||'';$('#amsg').textContent='Editing '+a.nm;$('#aformt').textContent='Edit '+a.nm;scrollTo(0,0)});
 $('#acancel').onclick=()=>{resetA();$('#amsg').textContent=''};
 $('#aform').onsubmit=async e=>{e.preventDefault();const ed=$('#ai').disabled,id=$('#ai').value.trim(),b={id,nm:$('#aname').value,br:$('#abreed').value,f:$('#afarm').value,tag:$('#atag').value};
 const r=await fetch(ed?'/api/animals/'+encodeURIComponent(id):'/api/animals',{method:ed?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();

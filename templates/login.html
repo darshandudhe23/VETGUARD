@@ -2,13 +2,15 @@
 <title>Sign in – VetGuard</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(600px 400px at 80% 10%,rgba(60,196,192,.25),transparent 60%),radial-gradient(500px 350px at 0 100%,rgba(232,163,23,.18),transparent 60%),#0c2b2e;font:400 16px 'Public Sans',sans-serif;padding:1rem}
-.box{background:#fff;color:#0c2b2e;border-radius:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55);padding:2rem;width:100%;max-width:380px}
+.box{background:#fff;color:#0c2b2e;border-radius:24px;border-top:4px solid #e8a317;box-shadow:0 30px 60px -20px rgba(0,0,0,.55);padding:2rem;width:100%;max-width:380px}
+.lg{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}.lg i{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#0e7c7b,#17a398);color:#fff;display:grid;place-items:center;font:700 1.1rem 'Bricolage Grotesque',sans-serif;font-style:normal;box-shadow:0 6px 14px -4px #0e7c7b}
 h1{font:700 1.7rem 'Bricolage Grotesque',sans-serif;margin:0 0 .3rem}p{color:#56706f;margin:0 0 1rem}
 label{display:block;font-weight:600;font-size:.9rem;margin:.8rem 0 .25rem}input{width:100%;box-sizing:border-box;padding:.65rem;border:1px solid #d9e4e2;border-radius:9px;font:inherit}
+input:focus{border-color:#0e7c7b;box-shadow:0 0 0 3px rgba(14,124,123,.2);outline:none}
 input:focus-visible,button:focus-visible{outline:2px solid #e8a317;outline-offset:2px}
-button{width:100%;margin-top:1.2rem;background:#e8a317;border:0;border-radius:10px;padding:.7rem;font:600 1rem 'Public Sans',sans-serif;cursor:pointer}
+button{width:100%;margin-top:1.2rem;background:linear-gradient(180deg,#f2b72c,#e8a317);box-shadow:0 8px 18px -8px rgba(232,163,23,.8);border:0;border-radius:10px;padding:.7rem;font:600 1rem 'Public Sans',sans-serif;cursor:pointer}
 .e{background:#fbe6e3;color:#c0392b;padding:.6rem;border-radius:9px;margin-bottom:.5rem}</style></head>
-<body><form class="box" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><h1>VetGuard</h1><p>Sign in to manage animals, treatments and market safety.</p>
+<body><form class="box" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="lg"><i>V</i><h1 style="margin:0">VetGuard</h1></div><p>Sign in to manage animals, treatments and market safety.</p>
 {% if err %}<div class="e" role="alert">{{ err }}</div>{% endif %}
 <label for="u">Username</label><input id="u" name="username" autocomplete="username" required autofocus>
 <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
